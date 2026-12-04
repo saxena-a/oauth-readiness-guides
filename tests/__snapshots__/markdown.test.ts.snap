@@ -1,0 +1,68 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`guideToMarkdown > renders the fixture guide 1`] = `
+"# GitHub OAuth readiness guide
+
+> You can register an OAuth app and connect users within minutes; no review is needed.
+
+| | |
+| --- | --- |
+| Difficulty | 1 of 5, Instant |
+| Working in dev | 5–15 minutes (estimate) |
+| Approved for production | 5–15 minutes (estimate) |
+| Review required | No |
+| Composio managed | Unknown |
+
+## OAuth details
+
+- Authorize URL: https://github.com/login/oauth/authorize
+- PKCE: Yes
+- Refresh tokens: Unknown
+- Scopes: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps
+- Redirect URIs: The callback URL must match the one registered on the app.
+
+Supported by [c-authorize]
+
+## Track A: working in dev
+
+1. **Register an OAuth app** (Developer, about 5 min): Create a new OAuth app under Developer settings and set the callback URL. https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app [c-register]
+2. **Complete a test connection** (Agent): Run the authorization flow with your own account. [c-authorize]
+
+## Track B: approved for production
+
+1. **Use the same app in production** (Developer): Any GitHub user can authorize the app without provider review.
+
+## Requirements
+
+### Dev
+
+- [ ] A GitHub account that owns the OAuth app [c-register]
+
+## Gotchas
+
+- **OAuth App or GitHub App**: GitHub Apps offer finer-grained permissions; pick deliberately.
+
+## Uncertainties
+
+- Whether OAuth app tokens expire without a refresh token.
+
+## Evidence
+
+- **c-register** (Sourced): OAuth apps are created from the Developer settings page. Quote: "In the left sidebar, click Developer settings." Source: src-create.
+- **c-authorize** (Tested): The authorize endpoint rejects unknown client ids. Tested by probe.
+
+## Sources
+
+- src-create: [Creating an OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app) (official)
+- src-scopes: [Scopes for OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps) (official)
+- src-docs: [OAuth apps](https://docs.github.com/en/apps/oauth-apps) (official)
+
+## Probes
+
+- Passed: Authorize endpoint, https://github.com/login/oauth/authorize. Rejected the request for client_id=probe_invalid. (4 Dec 2026, 12:00 UTC)
+
+---
+
+Curated 4 Dec 2026, 12:00 UTC with fixture. Human verified: no.
+"
+`;

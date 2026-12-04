@@ -1,20 +1,13 @@
 import "server-only";
 import path from "node:path";
 import { err, ok, type Result } from "@/lib/result";
+import { toSummary, type GuideSummaryView } from "@/lib/guide-summary";
 import { GuideSchema, type Guide } from "@/lib/schema";
 import { dataPath, listJsonFiles, readJsonFile } from "./json-files";
 import type { Redis } from "@upstash/redis";
 import { getRedis } from "./redis";
 
 export type StoreError = "unavailable" | "invalid_stored_guide";
-
-export type GuideSummary = Pick<Guide["summary"], "verdict" | "difficulty" | "difficultyLabel"> & {
-  slug: string;
-  name: string;
-  mode: Guide["meta"]["mode"];
-  generatedAt: string;
-  humanVerified: boolean;
-};
 
 const GENERATED_INDEX_KEY = "guides:index";
 
@@ -26,7 +19,7 @@ export async function getGuide(slug: string): Promise<Result<Guide | null, Store
   return getGeneratedGuide(slug);
 }
 
-export async function listGuides(): Promise<Result<GuideSummary[], StoreError>> {
+export async function listGuides(): Promise<Result<GuideSummaryView[], StoreError>> {
   const curated = await loadCuratedGuides();
   const generated = await listGeneratedGuides();
   if (!generated.ok) return generated;
@@ -124,17 +117,4 @@ async function redisCall<T>(call: (redis: Redis) => Promise<T>): Promise<Result<
 
 function guideKey(slug: string): string {
   return `guide:${slug}`;
-}
-
-function toSummary(guide: Guide): GuideSummary {
-  return {
-    slug: guide.app.slug,
-    name: guide.app.name,
-    verdict: guide.summary.verdict,
-    difficulty: guide.summary.difficulty,
-    difficultyLabel: guide.summary.difficultyLabel,
-    mode: guide.meta.mode,
-    generatedAt: guide.meta.generatedAt,
-    humanVerified: guide.meta.humanVerified,
-  };
 }
