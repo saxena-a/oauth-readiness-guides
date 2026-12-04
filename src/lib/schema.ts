@@ -165,3 +165,25 @@ export type OAuthDetails = z.infer<typeof OAuthDetailsSchema>;
 export type GuideApp = z.infer<typeof AppSchema>;
 export type GuideMeta = z.infer<typeof GuideMetaSchema>;
 export type Guide = z.infer<typeof GuideSchema>;
+
+const VerificationEntrySchema = z
+  .strictObject({
+    claimId: IdSchema.optional(),
+    stepId: IdSchema.optional(),
+    observed: TextSchema,
+    matches: z.boolean(),
+    correction: TextSchema.optional(),
+  })
+  .refine((entry) => (entry.claimId === undefined) !== (entry.stepId === undefined), {
+    message: "an entry targets exactly one of claimId or stepId",
+    path: ["claimId"],
+  });
+
+export const VerificationRecordSchema = z.strictObject({
+  slug: SlugSchema,
+  verifiedBy: TextSchema,
+  date: z.union([TimestampSchema, z.iso.date()]),
+  entries: z.array(VerificationEntrySchema),
+});
+
+export type VerificationRecord = z.infer<typeof VerificationRecordSchema>;

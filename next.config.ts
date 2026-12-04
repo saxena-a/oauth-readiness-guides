@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Curated guides and verification records are read from disk at request time.
+  outputFileTracingIncludes: {
+    "/**": ["./data/guides/*.json", "./data/verification/*.json"],
+  },
   turbopack: {
     rules: {
       "*.css": {

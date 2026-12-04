@@ -10,10 +10,13 @@
     "format": "prettier --write .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "seed": "tsx --conditions=react-server scripts/seed.ts"
+    "seed": "tsx --conditions=react-server scripts/seed.ts",
+    "generate": "tsx --conditions=react-server --env-file-if-exists=.env scripts/generate.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.130",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "ai": "^7.0.188",
     "next": "16.5.0",
     "react": "19.3.1",

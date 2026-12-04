@@ -23,6 +23,11 @@ export type SafeFetchError =
   | "timeout"
   | "network_error";
 
+export type SafeFetchOptions = {
+  // Sent only to the origin of the initial URL, never forwarded across a redirect.
+  headers?: Record<string, string>;
+};
+
 export type SafeResponse = {
   url: string;
   status: number;
@@ -41,11 +46,14 @@ const REQUEST_HEADERS = {
   "user-agent": "OAuthReadinessGuides/1.0",
 };
 
-export async function safeFetch(url: string): Promise<Result<SafeResponse, SafeFetchError>> {
+export async function safeFetch(
+  url: string,
+  options: SafeFetchOptions = {},
+): Promise<Result<SafeResponse, SafeFetchError>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SAFE_FETCH_LIMITS.timeoutMs);
   try {
-    return await followRedirects(url, controller.signal);
+    return await followRedirects(url, options, controller.signal);
   } finally {
     clearTimeout(timer);
   }
@@ -53,8 +61,13 @@ export async function safeFetch(url: string): Promise<Result<SafeResponse, SafeF
 
 async function followRedirects(
   startUrl: string,
+  options: SafeFetchOptions,
   signal: AbortSignal,
 ): Promise<Result<SafeResponse, SafeFetchError>> {
+  const first = parseHttpsUrl(startUrl);
+  if (!first.ok) return first;
+  const startOrigin = first.value.origin;
+
   let currentUrl = startUrl;
   for (let redirects = 0; ; redirects += 1) {
     const target = parseHttpsUrl(currentUrl);
@@ -63,7 +76,8 @@ async function followRedirects(
     const addresses = await resolvePublicAddresses(target.value.hostname, signal);
     if (!addresses.ok) return addresses;
 
-    const hop = await fetchHop(target.value, addresses.value, signal);
+    const extraHeaders = target.value.origin === startOrigin ? options.headers : undefined;
+    const hop = await fetchHop(target.value, addresses.value, extraHeaders, signal);
     if (!hop.ok) return hop;
     if (hop.value.kind === "final") return ok(hop.value.response);
 
@@ -108,13 +122,14 @@ async function resolvePublicAddresses(
 async function fetchHop(
   url: URL,
   addresses: PublicAddresses,
+  extraHeaders: Record<string, string> | undefined,
   signal: AbortSignal,
 ): Promise<Result<Hop, SafeFetchError>> {
   // The agent connects only to the addresses validated above, so a second DNS answer
   // (DNS rebinding) can never redirect the connection to a private host.
   const agent = new Agent({ connect: { lookup: pinnedLookup(addresses) } });
   try {
-    const outcome = await settle(requestHop(url, agent, signal));
+    const outcome = await settle(requestHop(url, agent, extraHeaders, signal));
     if (!outcome.ok) return err(signal.aborted ? "timeout" : "network_error");
     return outcome.value;
   } finally {
@@ -125,12 +140,13 @@ async function fetchHop(
 async function requestHop(
   url: URL,
   agent: Agent,
+  extraHeaders: Record<string, string> | undefined,
   signal: AbortSignal,
 ): Promise<Result<Hop, SafeFetchError>> {
   const response = await fetch(url, {
     method: "GET",
     redirect: "manual",
-    headers: REQUEST_HEADERS,
+    headers: { ...extraHeaders, ...REQUEST_HEADERS },
     dispatcher: agent,
     signal,
   });

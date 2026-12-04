@@ -1,6 +1,6 @@
 import type { LookupAddress } from "node:dns";
 import { ReadableStream } from "node:stream/web";
-import { Agent, Response, type RequestInit } from "undici";
+import { Agent, Headers, Response, type RequestInit } from "undici";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAFE_FETCH_LIMITS, safeFetch } from "@/server/net/safe-fetch";
 
@@ -136,6 +136,28 @@ describe("safeFetch success path", () => {
       expect((await safeFetch("https://docs.example.com/data")).ok).toBe(true);
     },
   );
+});
+
+describe("safeFetch caller headers", () => {
+  it("sends caller headers to the original origin only, never across a redirect", async () => {
+    dnsRecord("other.example.com", "93.184.215.15");
+    route("https://docs.example.com/a", redirect("/b"));
+    route("https://docs.example.com/b", redirect("https://other.example.com/c"));
+    route("https://other.example.com/c", html("done"));
+
+    await safeFetch("https://docs.example.com/a", { headers: { "x-api-key": "secret" } });
+
+    expect(
+      network.requests.map((request) => [
+        request.url,
+        new Headers(request.init.headers).get("x-api-key"),
+      ]),
+    ).toEqual([
+      ["https://docs.example.com/a", "secret"],
+      ["https://docs.example.com/b", "secret"],
+      ["https://other.example.com/c", null],
+    ]);
+  });
 });
 
 describe("safeFetch blocks non-https URLs", () => {

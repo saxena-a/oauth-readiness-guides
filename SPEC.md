@@ -79,7 +79,7 @@ scripts/
   seed.ts                         runs the pipeline for the demo set into data/guides
 ```
 
-API route that runs the pipeline exports `runtime = "nodejs"` and a `maxDuration` within the Vercel plan limit. Target total generation time under 90 s.
+API route that runs the pipeline runs on the Node.js runtime (the default under `cacheComponents`, which disallows the `runtime` export) and exports a `maxDuration` within the Vercel plan limit. Target total generation time under 90 s.
 
 ## 6. Guide schema (Zod, in `src/lib/schema.ts`)
 

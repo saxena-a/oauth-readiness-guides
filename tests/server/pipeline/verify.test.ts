@@ -1,0 +1,328 @@
+import { describe, expect, it } from "vitest";
+import { GuideSchema, type VerificationRecord } from "@/lib/schema";
+import {
+  findInvariantViolations,
+  verifyExtraction,
+  type VerifyInput,
+} from "@/server/pipeline/verify";
+import fixture from "../../fixtures/guide.json";
+import { authorizeProbe, extraction, NOW, SOURCES } from "./fixtures";
+
+function verify(overrides: Partial<VerifyInput> = {}) {
+  return verifyExtraction({
+    slug: "linear",
+    extraction: extraction(),
+    sources: SOURCES,
+    probes: [],
+    record: null,
+    now: NOW,
+    ...overrides,
+  });
+}
+
+function claim(text: string, sourceId: string, quote: string, id = "x") {
+  return { id, text, sourceId, quote };
+}
+
+describe("quote matching", () => {
+  it("marks a claim sourced when its quote appears after whitespace and case normalization", () => {
+    const result = verify();
+    expect(result.claims[0]).toEqual({
+      id: "c-1",
+      text: "OAuth apps are created in Linear settings.",
+      evidence: "sourced",
+      sourceId: "src-1",
+      quote: "Create an OAuth2 application in Linear settings.",
+      checkedAt: NOW,
+    });
+    expect(result.claims[2]?.evidence).toBe("sourced");
+  });
+
+  it("downgrades a paraphrased quote to unverified and drops the quote", () => {
+    const result = verify({
+      extraction: extraction({
+        claims: [
+          claim("Apps are made in settings.", "src-1", "Make an app in the Linear settings page."),
+        ],
+      }),
+    });
+    expect(result.claims).toEqual([
+      {
+        id: "c-1",
+        text: "Apps are made in settings.",
+        evidence: "unverified",
+        sourceId: "src-1",
+        checkedAt: NOW,
+      },
+    ]);
+  });
+
+  it("downgrades a quote found in a different source than the one cited", () => {
+    const result = verify({
+      extraction: extraction({
+        claims: [claim("Setup takes ten minutes.", "src-1", "took me about ten minutes")],
+      }),
+    });
+    expect(result.claims[0]?.evidence).toBe("unverified");
+  });
+
+  it("downgrades a claim citing an unknown source and removes the reference", () => {
+    const result = verify({
+      extraction: extraction({
+        claims: [claim("Made up.", "src-99", "Create an OAuth2 application")],
+      }),
+    });
+    expect(result.claims).toEqual([
+      { id: "c-1", text: "Made up.", evidence: "unverified", checkedAt: NOW },
+    ]);
+  });
+
+  it("downgrades a quote of 30 words or more even when it matches", () => {
+    const long = Array.from({ length: 30 }, (_, index) => `word${index}`).join(" ");
+    const source = {
+      ...SOURCES[0],
+      id: "src-long",
+      text: long,
+      url: "https://developers.linear.app/long",
+    };
+    const result = verify({
+      sources: [...SOURCES, { ...source, kind: "official", title: "Long" }],
+      extraction: extraction({ claims: [claim("Long quote.", "src-long", long)] }),
+    });
+    expect(result.claims[0]?.evidence).toBe("unverified");
+  });
+
+  it("does not match an empty quote", () => {
+    const result = verify({ extraction: extraction({ claims: [claim("Empty.", "src-1", "  ")] }) });
+    expect(result.claims[0]?.evidence).toBe("unverified");
+  });
+});
+
+describe("probe evidence", () => {
+  it("marks claims that mention a confirmed endpoint as tested by probe", () => {
+    const result = verify({ probes: [authorizeProbe(true)] });
+    expect(result.claims[1]).toMatchObject({ id: "c-2", evidence: "tested", testedBy: "probe" });
+    expect(result.claims[0]?.evidence).toBe("sourced");
+  });
+
+  it("leaves claims alone when the endpoint probe failed", () => {
+    const result = verify({ probes: [authorizeProbe(false)] });
+    expect(result.claims[1]?.evidence).toBe("sourced");
+  });
+});
+
+describe("reference integrity", () => {
+  it("renumbers claims and remaps every reference to the new ids", () => {
+    const result = verify();
+    expect(result.claims.map((item) => item.id)).toEqual(["c-1", "c-2", "c-3"]);
+    expect(result.devTrack[0]?.claimIds).toEqual(["c-1"]);
+    expect(result.oauth.claimIds).toEqual(["c-2"]);
+    expect(result.gotchas[0]?.claimIds).toEqual(["c-3"]);
+  });
+
+  it("drops references to claims that do not exist", () => {
+    const base = extraction();
+    const result = verify({
+      extraction: {
+        ...base,
+        requirements: [{ item: "Workspace", requiredFor: "dev", claimIds: ["m-create", "ghost"] }],
+      },
+    });
+    expect(result.requirements[0]?.claimIds).toEqual(["c-1"]);
+  });
+
+  it("keeps the first of duplicate model claim ids", () => {
+    const result = verify({
+      extraction: extraction({
+        claims: [
+          claim("First.", "src-1", "Create an OAuth2 application", "dup"),
+          claim("Second.", "src-1", "Access tokens are valid", "dup"),
+        ],
+      }),
+    });
+    expect(result.claims.map((item) => item.text)).toEqual(["First."]);
+  });
+
+  it("assigns unique server ids to steps, requirements and gotchas and drops empty items", () => {
+    const base = extraction();
+    const step = base.devTrack[0];
+    if (step === undefined) throw new Error("fixture needs a step");
+    const result = verify({
+      extraction: {
+        ...base,
+        devTrack: [step, { ...step, title: " " }, step],
+        productionTrack: [step],
+      },
+    });
+    expect(result.devTrack.map((item) => item.id)).toEqual(["s-dev-1", "s-dev-3"]);
+    expect(result.productionTrack.map((item) => item.id)).toEqual(["s-prod-1"]);
+  });
+});
+
+describe("URL whitelist", () => {
+  it("keeps URLs that are sources and drops invented ones", () => {
+    const base = extraction();
+    const result = verify({
+      extraction: {
+        ...base,
+        developerDocsUrl: "https://developers.linear.app/docs/oauth/authentication/",
+        oauth: {
+          ...base.oauth,
+          tokenUrl: "https://api.linear.app/oauth/token",
+          scopesDocUrl: "https://developers.linear.app/invented-scopes",
+        },
+      },
+    });
+    expect(result.developerDocsUrl).toBe("https://developers.linear.app/docs/oauth/authentication");
+    expect(result.oauth.scopesDocUrl).toBeUndefined();
+    expect(result.oauth.tokenUrl).toBeUndefined();
+  });
+
+  it("keeps an endpoint URL once it is a probe target", () => {
+    expect(verify().oauth.authorizeUrl).toBeUndefined();
+    expect(verify({ probes: [authorizeProbe(true)] }).oauth.authorizeUrl).toBe(
+      "https://linear.app/oauth/authorize",
+    );
+  });
+
+  it("drops non-https and unparseable URLs", () => {
+    const base = extraction();
+    const step = base.devTrack[0];
+    if (step === undefined) throw new Error("fixture needs a step");
+    const result = verify({
+      extraction: {
+        ...base,
+        developerDocsUrl: "http://developers.linear.app/docs/oauth/authentication",
+        devTrack: [{ ...step, url: "javascript:alert(1)" }],
+      },
+    });
+    expect(result.developerDocsUrl).toBeUndefined();
+    expect(result.devTrack[0]?.url).toBeUndefined();
+  });
+});
+
+describe("durations", () => {
+  it("keeps a sourced basis only when a supporting claim survives verification", () => {
+    const base = extraction();
+    const sourced = verify({
+      extraction: {
+        ...base,
+        devTime: { ...base.devTime, basis: "sourced", claimIds: ["m-create"] },
+      },
+    });
+    expect(sourced.devTime.basis).toBe("sourced");
+
+    const unsupported = verify({
+      extraction: { ...base, devTime: { ...base.devTime, basis: "sourced", claimIds: [] } },
+    });
+    expect(unsupported.devTime.basis).toBe("estimate");
+  });
+
+  it("orders min and max and clamps negatives", () => {
+    const base = extraction();
+    const result = verify({
+      extraction: { ...base, devTime: { ...base.devTime, min: 30, max: -5 } },
+    });
+    expect(result.devTime).toMatchObject({ min: 0, max: 30 });
+  });
+});
+
+describe("manual record merge", () => {
+  function record(entries: VerificationRecord["entries"]): VerificationRecord {
+    return { slug: "linear", verifiedBy: "tester", date: "2026-12-06", entries };
+  }
+
+  it("marks a confirmed claim as tested manually", () => {
+    const result = verify({
+      record: record([{ claimId: "c-1", observed: "Created an app in settings.", matches: true }]),
+    });
+    expect(result.claims[0]).toMatchObject({
+      evidence: "tested",
+      testedBy: "manual",
+      checkedAt: "2026-12-06T00:00:00.000Z",
+    });
+    expect(result.humanVerified).toBe(true);
+  });
+
+  it("replaces a contradicted claim with the correction", () => {
+    const result = verify({
+      record: record([
+        {
+          claimId: "c-3",
+          observed: "Token lasted 10 hours.",
+          matches: false,
+          correction: "Tokens last 10 hours.",
+        },
+      ]),
+    });
+    expect(result.claims[2]).toEqual({
+      id: "c-3",
+      text: "Tokens last 10 hours.",
+      evidence: "tested",
+      testedBy: "manual",
+      checkedAt: "2026-12-06T00:00:00.000Z",
+    });
+  });
+
+  it("downgrades a contradicted claim without a correction and records the uncertainty", () => {
+    const result = verify({
+      record: record([{ claimId: "c-3", observed: "Could not confirm.", matches: false }]),
+    });
+    expect(result.claims[2]?.evidence).toBe("unverified");
+    expect(result.uncertainties).toContain(
+      "Manual check of claim c-3 did not match: Could not confirm.",
+    );
+  });
+
+  it("attaches a manual claim to a verified step", () => {
+    const result = verify({
+      record: record([{ stepId: "s-dev-1", observed: "Took 3 minutes.", matches: true }]),
+    });
+    expect(result.devTrack[0]?.claimIds).toEqual(["c-1", "c-manual-1"]);
+    expect(result.claims.at(-1)).toMatchObject({ id: "c-manual-1", testedBy: "manual" });
+  });
+
+  it("reports entries for unknown ids instead of applying them", () => {
+    const result = verify({
+      record: record([{ claimId: "c-404", observed: "n/a", matches: true }]),
+    });
+    expect(result.humanVerified).toBe(false);
+    expect(result.uncertainties).toContain(
+      "A manual check for claim c-404 did not match any claim.",
+    );
+  });
+
+  it("ignores a record for a different slug", () => {
+    const result = verify({
+      record: { ...record([{ claimId: "c-1", observed: "x", matches: true }]), slug: "slack" },
+    });
+    expect(result.humanVerified).toBe(false);
+    expect(result.claims[0]?.evidence).toBe("sourced");
+  });
+});
+
+describe("findInvariantViolations", () => {
+  const guide = GuideSchema.parse(fixture);
+
+  it("accepts a guide that meets every invariant", () => {
+    expect(findInvariantViolations(guide)).toEqual([]);
+  });
+
+  it("reports unknown references, unknown URLs and duplicate ids", () => {
+    const broken = {
+      ...guide,
+      oauth: {
+        ...guide.oauth,
+        claimIds: ["ghost"],
+        tokenUrl: "https://invented.example.com/token",
+      },
+      claims: [...guide.claims, { ...guide.claims[0], id: "c-register", sourceId: "src-ghost" }],
+    };
+    expect(findInvariantViolations(GuideSchema.parse(broken))).toEqual([
+      "unknown claim id ghost",
+      "unknown source id src-ghost",
+      "url not in sources or probes https://invented.example.com/token",
+      "duplicate id c-register",
+    ]);
+  });
+});
