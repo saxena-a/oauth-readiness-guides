@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "app": {
+    "name": "GitHub",
+    "slug": "github",
+    "website": "https://github.com",
+    "developerDocsUrl": "https://docs.github.com/en/apps/oauth-apps"
+  },
+  "summary": {
+    "verdict": "You can register an OAuth app and connect users within minutes; no review is needed.",
+    "difficulty": 1,
+    "difficultyLabel": "Instant",
+    "difficultyReasons": [],
+    "devTime": {
+      "min": 5,
+      "max": 15,
+      "unit": "minutes",
+      "basis": "estimate"
+    },
+    "productionTime": {
+      "min": 5,
+      "max": 15,
+      "unit": "minutes",
+      "basis": "estimate"
+    },
+    "reviewRequired": false,
+    "composioManaged": null
+  },
+  "oauth": {
+    "authorizeUrl": "https://github.com/login/oauth/authorize",
+    "pkce": true,
+    "refreshTokens": null,
+    "scopesDocUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+    "redirectUriRules": "The callback URL must match the one registered on the app.",
+    "claimIds": ["c-authorize"]
+  },
+  "devTrack": [
+    {
+      "id": "s-register",
+      "title": "Register an OAuth app",
+      "detail": "Create a new OAuth app under Developer settings and set the callback URL.",
+      "actor": "developer",
+      "effortMinutes": 5,
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "claimIds": ["c-register"]
+    },
+    {
+      "id": "s-connect",
+      "title": "Complete a test connection",
+      "detail": "Run the authorization flow with your own account.",
+      "actor": "agent",
+      "claimIds": ["c-authorize"]
+    }
+  ],
+  "productionTrack": [
+    {
+      "id": "s-ship",
+      "title": "Use the same app in production",
+      "detail": "Any GitHub user can authorize the app without provider review.",
+      "actor": "developer",
+      "claimIds": []
+    }
+  ],
+  "requirements": [
+    {
+      "id": "r-account",
+      "item": "A GitHub account that owns the OAuth app",
+      "requiredFor": "dev",
+      "claimIds": ["c-register"]
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "g-app-type",
+      "title": "OAuth App or GitHub App",
+      "detail": "GitHub Apps offer finer-grained permissions; pick deliberately.",
+      "claimIds": []
+    }
+  ],
+  "uncertainties": ["Whether OAuth app tokens expire without a refresh token."],
+  "claims": [
+    {
+      "id": "c-register",
+      "text": "OAuth apps are created from the Developer settings page.",
+      "evidence": "sourced",
+      "sourceId": "src-create",
+      "quote": "In the left sidebar, click Developer settings.",
+      "checkedAt": "2026-12-04T12:00:00.000Z"
+    },
+    {
+      "id": "c-authorize",
+      "text": "The authorize endpoint rejects unknown client ids.",
+      "evidence": "tested",
+      "testedBy": "probe",
+      "checkedAt": "2026-12-04T12:00:00.000Z"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-create",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "title": "Creating an OAuth app",
+      "kind": "official"
+    },
+    {
+      "id": "src-scopes",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "title": "Scopes for OAuth apps",
+      "kind": "official"
+    },
+    {
+      "id": "src-docs",
+      "url": "https://docs.github.com/en/apps/oauth-apps",
+      "title": "OAuth apps",
+      "kind": "official"
+    }
+  ],
+  "probes": [
+    {
+      "id": "p-authorize",
+      "name": "authorize_endpoint",
+      "target": "https://github.com/login/oauth/authorize",
+      "ok": true,
+      "observation": "Rejected the request for client_id=probe_invalid.",
+      "ranAt": "2026-12-04T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "mode": "curated",
+    "generatedAt": "2026-12-04T12:00:00.000Z",
+    "model": "fixture",
+    "humanVerified": false
+  }
+}
