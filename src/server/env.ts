@@ -2,10 +2,8 @@ import "server-only";
 import { z } from "zod";
 
 const EnvSchema = z.object({
-  AWS_REGION: z.string().min(1),
-  AWS_ACCESS_KEY_ID: z.string().min(1),
-  AWS_SECRET_ACCESS_KEY: z.string().min(1),
-  BEDROCK_MODEL_ID: z.string().min(1),
+  GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
+  GEMINI_MODEL_ID: z.string().min(1),
   TAVILY_API_KEY: z.string().min(1),
   UPSTASH_REDIS_REST_URL: z.url({ protocol: /^https$/ }),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
