@@ -59,7 +59,7 @@ function RowValue({ row }: { row: Row }) {
     <span className="flex items-start gap-2">
       <a
         href={row.value}
-        className={`min-w-0 break-all text-sky-800 underline decoration-sky-800/30 underline-offset-2 hover:decoration-sky-800 focus-visible:outline-2 focus-visible:outline-zinc-900 ${row.kind === "endpoint" ? "font-mono text-[13px]" : ""}`}
+        className={`min-w-0 break-all text-accent underline decoration-accent/30 underline-offset-2 hover:decoration-accent focus-visible:outline-2 focus-visible:outline-zinc-900 ${row.kind === "endpoint" ? "font-mono text-[13px]" : ""}`}
         rel="noopener noreferrer nofollow"
         target="_blank"
       >

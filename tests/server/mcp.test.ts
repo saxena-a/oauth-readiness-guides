@@ -6,11 +6,11 @@ import { GuideSchema } from "@/lib/schema";
 import { createMcpServer } from "@/server/mcp/server";
 import { runPipeline } from "@/server/pipeline";
 import { checkGenerateRateLimit } from "@/server/ratelimit";
-import { getGuide, listGuides } from "@/server/store/guides";
+import { readGuide, readGuideList } from "@/server/store/cached-guides";
 import { toSummary } from "@/lib/guide-summary";
 import fixture from "../fixtures/guide.json";
 
-vi.mock("@/server/store/guides", () => ({ getGuide: vi.fn(), listGuides: vi.fn() }));
+vi.mock("@/server/store/cached-guides", () => ({ readGuide: vi.fn(), readGuideList: vi.fn() }));
 vi.mock("@/server/ratelimit", () => ({ checkGenerateRateLimit: vi.fn() }));
 vi.mock("@/server/pipeline", () => ({ runPipeline: vi.fn() }));
 
@@ -18,7 +18,7 @@ const guide = GuideSchema.parse(fixture);
 const ORIGIN = "https://oauth.example.com";
 
 async function connect() {
-  const server = createMcpServer({ origin: ORIGIN, ip: "203.0.113.7" });
+  const server = createMcpServer({ origin: ORIGIN, ip: "203.0.113.7", guideSaved: vi.fn() });
   const client = new Client({ name: "test", version: "1.0.0" });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
@@ -46,15 +46,19 @@ describe("MCP server", () => {
   });
 
   it("lists guides with difficulty, times and a shareable link", async () => {
-    vi.mocked(listGuides).mockResolvedValue(ok([toSummary(guide)]));
+    vi.mocked(readGuideList).mockResolvedValue(ok([toSummary(guide)]));
     const client = await connect();
     const text = textOf(await client.callTool({ name: "list_guides", arguments: {} }));
     expect(text).toContain(`${guide.app.name} (${guide.app.slug})`);
     expect(text).toContain(`${ORIGIN}/apps/${guide.app.slug}`);
+    // An estimate must never reach an agent looking like a sourced fact.
+    expect(text).toMatch(
+      /dev .+ \((estimate|from sources)\), production .+ \((estimate|from sources)\)/,
+    );
   });
 
   it("returns a guide as Markdown with its link", async () => {
-    vi.mocked(getGuide).mockResolvedValue(ok(guide));
+    vi.mocked(readGuide).mockResolvedValue(ok(guide));
     const client = await connect();
     const text = textOf(await client.callTool({ name: "get_guide", arguments: { app: "Linear" } }));
     expect(text).toContain(`# ${guide.app.name} OAuth readiness guide`);
@@ -62,14 +66,14 @@ describe("MCP server", () => {
   });
 
   it("points to generate_guide when no guide exists", async () => {
-    vi.mocked(getGuide).mockResolvedValue(ok(null));
+    vi.mocked(readGuide).mockResolvedValue(ok(null));
     const client = await connect();
     const text = textOf(await client.callTool({ name: "get_guide", arguments: { app: "Zed" } }));
     expect(text).toContain("Call generate_guide");
   });
 
   it("serves an existing guide from generate_guide without spending the rate limit", async () => {
-    vi.mocked(getGuide).mockResolvedValue(ok(guide));
+    vi.mocked(readGuide).mockResolvedValue(ok(guide));
     const client = await connect();
     await client.callTool({ name: "generate_guide", arguments: { app: "Linear" } });
     expect(checkGenerateRateLimit).not.toHaveBeenCalled();
@@ -77,7 +81,7 @@ describe("MCP server", () => {
   });
 
   it("applies the per-IP rate limit before generating", async () => {
-    vi.mocked(getGuide).mockResolvedValue(ok(null));
+    vi.mocked(readGuide).mockResolvedValue(ok(null));
     vi.mocked(checkGenerateRateLimit).mockResolvedValue(
       ok({ allowed: false, limit: 5, retryAfterSeconds: 600 }),
     );
@@ -90,7 +94,7 @@ describe("MCP server", () => {
   });
 
   it("returns the pipeline's error message when generation fails", async () => {
-    vi.mocked(getGuide).mockResolvedValue(ok(null));
+    vi.mocked(readGuide).mockResolvedValue(ok(null));
     vi.mocked(checkGenerateRateLimit).mockResolvedValue(ok({ allowed: true }));
     vi.mocked(runPipeline).mockImplementation(async function* () {
       yield { type: "error", message: "Could not identify that app." };

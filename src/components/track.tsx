@@ -59,7 +59,7 @@ export function Track({
                 {step.url === undefined ? null : (
                   <a
                     href={step.url}
-                    className="text-sm break-all text-sky-800 underline hover:text-sky-950 focus-visible:outline-2 focus-visible:outline-zinc-900"
+                    className="text-sm break-all text-accent underline hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-zinc-900"
                     rel="noopener noreferrer nofollow"
                     target="_blank"
                   >

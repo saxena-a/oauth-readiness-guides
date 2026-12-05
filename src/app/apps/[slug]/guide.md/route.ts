@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { guideToMarkdown } from "@/lib/markdown";
 import { SlugSchema } from "@/lib/slug";
-import { getGuide } from "@/server/store/guides";
+import { readGuide } from "@/server/store/cached-guides";
 
 export async function GET(
   _request: Request,
@@ -11,7 +11,7 @@ export async function GET(
   const { slug } = await params;
   if (!SlugSchema.safeParse(slug).success) return notFound();
 
-  const guide = await getGuide(slug);
+  const guide = await readGuide(slug);
   if (!guide.ok) return new Response("Guides are unavailable right now.\n", { status: 503 });
   if (guide.value === null) return notFound();
 

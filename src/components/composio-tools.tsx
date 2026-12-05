@@ -1,13 +1,21 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useState, type ReactNode } from "react";
 import type { ComposioTool } from "@/lib/schema";
 import { CopyButton } from "./copy-button";
 
 const INITIAL_VISIBLE = 10;
 
-// Searchable list of a toolkit's tools; each opens to its scopes and inputs.
-export function ComposioToolList({ tools }: { tools: readonly ComposioTool[] }) {
+// A toolkit's tools; each opens to its scopes and inputs. With a footer it is a
+// short preview without a filter.
+export function ComposioToolList({
+  tools,
+  footer,
+}: {
+  tools: readonly ComposioTool[];
+  footer?: ReactNode;
+}) {
+  const preview = footer !== undefined;
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const deferred = useDeferredValue(query.trim().toLowerCase());
@@ -17,11 +25,15 @@ export function ComposioToolList({ tools }: { tools: readonly ComposioTool[] }) 
       : tools.filter((tool) =>
           `${tool.name} ${tool.slug} ${tool.description}`.toLowerCase().includes(deferred),
         );
-  const visible = showAll || deferred !== "" ? matches : matches.slice(0, INITIAL_VISIBLE);
+  const visible =
+    preview || showAll || deferred !== "" ? matches : matches.slice(0, INITIAL_VISIBLE);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white">
-      <div className="flex flex-wrap items-center gap-3 border-b border-zinc-100 px-4 py-3">
+    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white">
+      <div
+        hidden={preview}
+        className="flex flex-wrap items-center gap-3 border-b border-zinc-100 px-4 py-3"
+      >
         <label htmlFor="tool-filter" className="sr-only">
           Filter tools
         </label>
@@ -31,7 +43,7 @@ export function ComposioToolList({ tools }: { tools: readonly ComposioTool[] }) 
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={`Filter ${tools.length} tools by name, slug or description`}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-zinc-900"
+          className="min-w-0 flex-1 rounded-sm border border-zinc-200 px-3 py-1.5 text-sm placeholder:text-zinc-400 focus:border-accent focus:outline-none focus-visible:ring-4 focus-visible:ring-accent/10"
         />
         <p aria-live="polite" className="text-xs text-zinc-500">
           {deferred === "" ? `${tools.length} tools` : `${matches.length} of ${tools.length}`}
@@ -48,7 +60,9 @@ export function ComposioToolList({ tools }: { tools: readonly ComposioTool[] }) 
           ))}
         </ul>
       )}
-      {visible.length < matches.length ? (
+      {footer !== undefined ? (
+        <div className="border-t border-zinc-100 px-4 py-3">{footer}</div>
+      ) : visible.length < matches.length ? (
         <div className="border-t border-zinc-100 px-4 py-3">
           <button
             type="button"
@@ -90,7 +104,7 @@ function ToolRow({ tool }: { tool: ComposioTool }) {
           {tool.scopes.map((scope) => (
             <span
               key={scope}
-              className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700"
+              className="rounded-sm border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700"
             >
               {scope}
             </span>

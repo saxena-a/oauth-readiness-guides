@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { normalizeAppInput } from "@/lib/slug";
 import { runPipeline } from "@/server/pipeline";
+import { onSaved } from "@/server/pipeline/on-saved";
 import { checkGenerateRateLimit, clientIp } from "@/server/ratelimit";
 import { eventStreamResponse } from "@/server/sse";
-import { getGuide } from "@/server/store/guides";
+import { guideSaved, readGuide } from "@/server/store/cached-guides";
 
 // Runs on Node.js: cacheComponents rules out the edge runtime and the runtime export.
 export const maxDuration = 300;
@@ -18,7 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!input.ok) return eventStreamResponse(runPipeline(body.data.input));
 
   // Cache hits are served without spending the caller's generation budget.
-  const existing = await getGuide(input.value.slug);
+  const existing = await readGuide(input.value.slug);
   if (existing.ok && existing.value !== null) {
     return eventStreamResponse(runPipeline(body.data.input));
   }
@@ -35,7 +36,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  return eventStreamResponse(runPipeline(body.data.input));
+  return eventStreamResponse(onSaved(runPipeline(body.data.input), guideSaved));
 }
 
 function jsonError(

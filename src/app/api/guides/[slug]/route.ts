@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { SlugSchema } from "@/lib/slug";
-import { getGuide } from "@/server/store/guides";
+import { readGuide } from "@/server/store/cached-guides";
 
 export async function GET(
   _request: Request,
@@ -12,7 +12,7 @@ export async function GET(
     return Response.json({ error: "Guide not found." }, { status: 404 });
   }
 
-  const guide = await getGuide(slug);
+  const guide = await readGuide(slug);
   if (!guide.ok)
     return Response.json({ error: "Guides are unavailable right now." }, { status: 503 });
   if (guide.value === null) return Response.json({ error: "Guide not found." }, { status: 404 });

@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { SlugSchema } from "@/lib/slug";
 import { safeFetchImage } from "@/server/net/safe-fetch";
-import { getGuide } from "@/server/store/guides";
+import { readGuide } from "@/server/store/cached-guides";
 
 const IMAGE_ID = /^img-\d{1,3}$/;
 
@@ -15,7 +15,7 @@ export async function GET(
   const { slug, imageId } = await params;
   if (!SlugSchema.safeParse(slug).success || !IMAGE_ID.test(imageId)) return notFound();
 
-  const guide = await getGuide(slug);
+  const guide = await readGuide(slug);
   if (!guide.ok) return new Response("Unavailable.\n", { status: 503 });
   const image = guide.value?.images.find((candidate) => candidate.id === imageId);
   if (image === undefined) return notFound();

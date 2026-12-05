@@ -11,6 +11,7 @@ import { Gotchas, Requirements, Uncertainties } from "@/components/guide-lists";
 import { OAuthDetails } from "@/components/oauth-details";
 import { GuideNav } from "@/components/guide-nav";
 import { JourneyMap } from "@/components/journey-map";
+import { Monogram } from "@/components/monogram";
 import { OAuthFlow } from "@/components/oauth-flow";
 import { OnThisPage } from "@/components/on-this-page";
 import { QuickStart } from "@/components/quick-start";
@@ -19,18 +20,23 @@ import { Track } from "@/components/track";
 import { VerdictCard } from "@/components/verdict-card";
 import { formatDate } from "@/lib/format";
 import { countEvidence } from "@/lib/guide-summary";
-import { guideToMarkdown } from "@/lib/markdown";
 import { quickStartConfig } from "@/lib/quick-start";
 import type { Guide } from "@/lib/schema";
 import { SlugSchema } from "@/lib/slug";
-import { getGuide } from "@/server/store/guides";
+import { readGuide } from "@/server/store/cached-guides";
+import { curatedSlugs } from "@/server/store/guides";
 
 async function loadGuide(slug: string): Promise<Guide> {
   if (!SlugSchema.safeParse(slug).success) notFound();
-  const guide = await getGuide(slug);
+  const guide = await readGuide(slug);
   if (!guide.ok) throw new Error(`guide storage unavailable: ${guide.error}`);
   if (guide.value === null) notFound();
   return guide.value;
+}
+
+// Curated guides are built into static pages; generated ones render on first visit.
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  return (await curatedSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/apps/[slug]">): Promise<Metadata> {
@@ -50,7 +56,7 @@ export default async function GuidePage({ params }: PageProps<"/apps/[slug]">) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_12rem] xl:grid-cols-[13rem_minmax(0,1fr)_12rem]">
       <aside className="hidden xl:block">
-        <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-2 pb-6">
+        <div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto pr-2 pb-6">
           <Suspense fallback={null}>
             <GuideNav current={guide.app.slug} />
           </Suspense>
@@ -84,31 +90,44 @@ export default async function GuidePage({ params }: PageProps<"/apps/[slug]">) {
               </li>
             </ol>
           </nav>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-2">
-              <h1 className="text-4xl font-semibold tracking-tight text-zinc-950">
-                {guide.app.name}
-              </h1>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500">
-                <DifficultyBadge
-                  difficulty={guide.summary.difficulty}
-                  label={guide.summary.difficultyLabel}
-                />
-                <ModeBadge meta={guide.meta} />
-                <time dateTime={guide.meta.generatedAt}>{formatDate(guide.meta.generatedAt)}</time>
-                <span aria-hidden="true">·</span>
-                <ExternalLink href={guide.app.developerDocsUrl ?? guide.app.website}>
-                  {guide.app.developerDocsUrl ? "Docs" : "Website"}
-                </ExternalLink>
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="flex min-w-0 items-start gap-4">
+              <Monogram name={guide.app.name} size="lg" />
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
+                    {guide.app.name}
+                  </h1>
+                  <span className="inline-flex items-center gap-1 rounded-sm border border-zinc-200 bg-zinc-100 py-0.5 pr-0.5 pl-1.5 font-mono text-xs text-zinc-700">
+                    {guide.app.slug}
+                    <CopyButton text={guide.app.slug} label="Copy" description="slug" compact />
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-500">
+                  <DifficultyBadge
+                    difficulty={guide.summary.difficulty}
+                    label={guide.summary.difficultyLabel}
+                  />
+                  <ModeBadge meta={guide.meta} />
+                  <span>
+                    Checked{" "}
+                    <time dateTime={guide.meta.generatedAt}>
+                      {formatDate(guide.meta.generatedAt)}
+                    </time>
+                  </span>
+                  <ExternalLink href={guide.app.developerDocsUrl ?? guide.app.website}>
+                    {guide.app.developerDocsUrl ? "Official docs" : "Website"}
+                  </ExternalLink>
+                </div>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <CopyButton label="Copy link" />
               <CopyButton
-                text={guideToMarkdown(guide)}
-                label="Copy as Markdown"
-                description="the whole guide, for a pull request, issue or coding agent"
+                href={`/apps/${guide.app.slug}/guide.md`}
+                label="Copy page"
+                description="the whole guide as Markdown, for a pull request, issue or coding agent"
               />
+              <CopyButton label="Copy link" />
               <a href={`/apps/${guide.app.slug}/guide.md`} download className={BUTTON_CLASS}>
                 .md
               </a>
@@ -161,7 +180,9 @@ export default async function GuidePage({ params }: PageProps<"/apps/[slug]">) {
 
         <Requirements slug={guide.app.slug} requirements={guide.requirements} claims={claims} />
         <OAuthDetails oauth={guide.oauth} claims={claims} />
-        {guide.composio === null ? null : <ComposioSection toolkit={guide.composio} />}
+        {guide.composio === null ? null : (
+          <ComposioSection toolkit={guide.composio} slug={guide.app.slug} />
+        )}
         <Gotchas gotchas={guide.gotchas} claims={claims} />
         <Uncertainties items={guide.uncertainties} />
         <EvidencePanel claims={guide.claims} sources={guide.sources} />
@@ -174,7 +195,7 @@ export default async function GuidePage({ params }: PageProps<"/apps/[slug]">) {
       </article>
 
       <aside className="hidden lg:block">
-        <div className="sticky top-20">
+        <div className="sticky top-32">
           <OnThisPage omit={guide.composio === null ? ["tools"] : []} />
         </div>
       </aside>
@@ -186,7 +207,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   return (
     <a
       href={href}
-      className="text-zinc-600 hover:text-zinc-950"
+      className="text-accent underline-offset-2 hover:underline"
       rel="noopener noreferrer nofollow"
       target="_blank"
     >

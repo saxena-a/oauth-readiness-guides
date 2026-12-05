@@ -6,7 +6,7 @@ const ORDER: Evidence[] = ["tested", "sourced", "unverified"];
 
 const FILL: Record<Evidence, string> = {
   tested: "bg-emerald-500",
-  sourced: "bg-sky-500",
+  sourced: "bg-accent",
   unverified: "bg-amber-400",
 };
 
@@ -19,7 +19,7 @@ export function EvidenceBar({ counts }: { counts: EvidenceCounts }) {
   const total = ORDER.reduce((sum, key) => sum + counts[key], 0);
   return (
     <div title={describe(counts)}>
-      <div aria-hidden="true" className="flex h-1 overflow-hidden rounded-full bg-zinc-100">
+      <div aria-hidden="true" className="flex h-1 gap-px overflow-hidden bg-zinc-100">
         {ORDER.map((key) =>
           counts[key] === 0 ? null : (
             <span

@@ -3,7 +3,7 @@ import type { Actor, Step } from "@/lib/schema";
 
 const ACTOR_DOT: Record<Actor, string> = {
   developer: "bg-zinc-900 text-white",
-  agent: "bg-sky-600 text-white",
+  agent: "bg-accent text-white",
   provider: "bg-amber-500 text-white",
 };
 

@@ -24,7 +24,7 @@ async function Generation({ searchParams }: Pick<PageProps<"/generate">, "search
       <>
         <h1 className="text-2xl font-semibold">Nothing to generate</h1>
         <p>
-          <Link href="/" className="text-sky-800 underline">
+          <Link href="/" className="text-accent underline">
             Search for an app
           </Link>{" "}
           to start.

@@ -53,7 +53,9 @@ src/
     api/guides/[slug]/route.ts    GET one
     api/mcp/route.ts              MCP server (stateless Streamable HTTP)
     apps/[slug]/images/[imageId]/route.ts  official-docs screenshots recorded in a guide
-    how-it-works/page.tsx         methodology and MCP setup
+    how-it-works/page.tsx         methodology
+    mcp/page.tsx                  MCP setup and tool reference
+    apps/[slug]/tools/page.tsx    full Composio tool list for a guide
   components/                     presentational UI
   lib/
     schema.ts                     Zod schemas and inferred types (shared)
@@ -77,7 +79,8 @@ src/
     mcp/server.ts                 MCP tools: list_guides, get_guide, generate_guide
     pipeline/doc-images.ts        screenshot candidates from official pages
     pipeline/composio-tools.ts    Composio tools listing
-    store/guides.ts               curated JSON + Redis
+    store/guides.ts               curated JSON + Redis, with a summary index
+    store/cached-guides.ts        use cache reads, invalidated when a guide is saved
     store/lock.ts
     ratelimit.ts
 data/
@@ -163,7 +166,7 @@ Events streamed to the client as SSE JSON lines:
    - +1 no self-serve path (partner program or gated access)
    - cap at 5. Labels 1 Instant, 2 Easy, 3 Moderate, 4 Hard, 5 Gated. Each increment adds a reason string linked to its claim.
      If production time is unsourced, fill from a per-tier default table marked `basis: "estimate"`.
-7. **save**: generated guides to Redis (`guide:{slug}`), release lock, emit `done`.
+7. **save**: generated guides to Redis (`guide:{slug}`, added to `guides:index`, summary written to the `guides:summaries` hash in the same transaction), release lock, emit `done`. Summaries missing for older guides are backfilled on first listing. Routes invalidate the cached list and that guide after a new save.
 
 Failure in any stage emits `error`, releases the lock, and saves nothing partial.
 
@@ -185,6 +188,8 @@ Failure in any stage emits `error`, releases the lock, and saves nothing partial
 - Clean, neutral, readable. Inline claim badges link to the evidence panel.
 
 ## 9a. MCP server
+
+The `/mcp` page documents setup for Claude Code, Claude.ai and Desktop, VS Code with Copilot and other Streamable HTTP clients, with only formats confirmed against each vendor's documentation, and shows this deployment's own endpoint.
 
 `/api/mcp` serves the Model Context Protocol over stateless Streamable HTTP (`@modelcontextprotocol/sdk`, JSON responses, a new server per request). Tools:
 

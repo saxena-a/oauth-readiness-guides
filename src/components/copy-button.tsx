@@ -5,17 +5,22 @@ import { BUTTON_CLASS } from "./button-styles";
 
 type Status = "idle" | "copied" | "failed";
 
-// Without `text`, copies the current page address (minus any #fragment).
+// Copies `text`, or the response body of `href` (fetched on click so large exports
+// stay out of the page), or else the page address without its #fragment.
 export function CopyButton({
   text,
+  href,
   label,
   description,
   compact = false,
+  tone = "light",
 }: {
   text?: string;
+  href?: string;
   label: string;
   description?: string;
   compact?: boolean;
+  tone?: "light" | "dark";
 }) {
   const [status, setStatus] = useState<Status>("idle");
 
@@ -26,9 +31,9 @@ export function CopyButton({
   }, [status]);
 
   async function copy() {
-    const value = text ?? window.location.href.split("#")[0] ?? window.location.href;
     try {
-      await navigator.clipboard.writeText(value);
+      if (href !== undefined) await copyFrom(href);
+      else await navigator.clipboard.writeText(text ?? pageAddress());
       setStatus("copied");
     } catch {
       setStatus("failed");
@@ -36,12 +41,13 @@ export function CopyButton({
   }
 
   const shown = status === "copied" ? "Copied" : status === "failed" ? "Copy failed" : label;
+  const className = compact ? (tone === "dark" ? COMPACT_DARK : COMPACT_LIGHT) : BUTTON_CLASS;
   return (
     <button
       type="button"
       onClick={copy}
       aria-label={description === undefined ? undefined : `${label}: ${description}`}
-      className={compact ? COMPACT_CLASS : BUTTON_CLASS}
+      className={className}
     >
       <span aria-hidden={status !== "idle"}>{shown}</span>
       <span role="status" className="sr-only">
@@ -51,5 +57,26 @@ export function CopyButton({
   );
 }
 
-const COMPACT_CLASS =
-  "shrink-0 rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
+// Safari only allows clipboard writes started synchronously in the click, so the
+// fetch is handed to the clipboard as a pending item where that is supported.
+async function copyFrom(href: string): Promise<void> {
+  const body = fetch(href).then((response) => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.text();
+  });
+  if (typeof ClipboardItem !== "undefined") {
+    const blob = body.then((value) => new Blob([value], { type: "text/plain" }));
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+    return;
+  }
+  await navigator.clipboard.writeText(await body);
+}
+
+function pageAddress(): string {
+  return window.location.href.split("#")[0] ?? window.location.href;
+}
+
+const COMPACT_LIGHT =
+  "shrink-0 rounded-sm border border-zinc-200 bg-white px-1.5 py-0.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2";
+const COMPACT_DARK =
+  "shrink-0 rounded-sm border border-white/15 bg-white/5 px-1.5 py-0.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";

@@ -42,6 +42,8 @@ Before an agent's users can connect an app, the developer usually has to registe
    blocked on every redirect, 3 redirects, 10 s, 2 MB, text only; raster-only image mode)
 ```
 
+Reads are cheap by design: each generated guide's summary is stored in a `guides:summaries` hash, so listing never loads whole guides; guide pages and lists go through Next.js `use cache` (a saved guide is cached until replaced, a miss for one second) and are invalidated when a new guide is saved; curated guide pages are prerendered at build time. The Composio tool list and the Markdown export load on demand instead of inside every guide page.
+
 Code map: `src/server/pipeline/*` (stages), `src/server/llm/*` (the only place that calls models: retries, rate limits, fallback), `src/server/net/safe-fetch.ts`, `src/server/mcp/server.ts`, `src/lib/schema.ts` (Zod schema shared by everything), `src/app/*` (pages and routes). `SPEC.md` is the full specification.
 
 ## Local setup
@@ -91,7 +93,7 @@ The site serves a stateless MCP server at `/api/mcp` with `list_guides`, `get_gu
 claude mcp add --transport http oauth-readiness https://<your-deployment>.vercel.app/api/mcp
 ```
 
-Cursor, VS Code and other clients: `{ "mcpServers": { "oauth-readiness": { "type": "http", "url": "https://<your-deployment>.vercel.app/api/mcp" } } }`. In Claude.ai or Claude Desktop, add it as a custom connector. `generate_guide` follows the same per-IP limit and lock as the website.
+In Claude.ai or Claude Desktop, add it as a custom connector (Customize → Connectors → Add custom connector, no sign-in). VS Code with Copilot and other clients take the same URL as an HTTP server; the site's `/mcp` page has verified setup for each. `generate_guide` follows the same per-IP limit and lock as the website.
 
 ## Testing
 

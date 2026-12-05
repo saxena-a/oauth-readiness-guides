@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { DIFFICULTY_LABELS, type Difficulty } from "@/lib/schema";
-import { listGuides } from "@/server/store/guides";
+import { readGuideList } from "@/server/store/cached-guides";
 
 const TIERS: Difficulty[] = [1, 2, 3, 4, 5];
 
 // Wiki-style sidebar: every guide, grouped by difficulty tier.
 export async function GuideNav({ current }: { current: string }) {
-  const guides = await listGuides();
+  const guides = await readGuideList();
   if (!guides.ok) return null;
   return (
     <nav aria-label="All guides" className="space-y-5 text-sm">

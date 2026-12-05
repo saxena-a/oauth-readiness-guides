@@ -1,16 +1,17 @@
 import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { formatDuration } from "@/lib/format";
+import { formatBasis, formatDuration } from "@/lib/format";
 import type { GuideSummaryView } from "@/lib/guide-summary";
 import { guideToMarkdown } from "@/lib/markdown";
 import { DifficultyLabelSchema, type Guide } from "@/lib/schema";
 import { normalizeAppInput } from "@/lib/slug";
 import { runPipeline } from "@/server/pipeline";
 import { checkGenerateRateLimit } from "@/server/ratelimit";
-import { getGuide, listGuides } from "@/server/store/guides";
+import { onSaved } from "@/server/pipeline/on-saved";
+import { readGuide, readGuideList } from "@/server/store/cached-guides";
 
-export type McpContext = { origin: string; ip: string };
+type McpContext = { origin: string; ip: string; guideSaved: (slug: string) => void };
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
@@ -34,7 +35,7 @@ export function createMcpServer(context: McpContext): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ difficulty }) => {
-      const guides = await listGuides();
+      const guides = await readGuideList();
       if (!guides.ok) return failure("The guide library is unavailable right now.");
       const shown = guides.value.filter(
         (guide) => difficulty === undefined || guide.difficultyLabel === difficulty,
@@ -58,7 +59,7 @@ export function createMcpServer(context: McpContext): McpServer {
     async ({ app }) => {
       const input = normalizeAppInput(app);
       if (!input.ok) return failure("Give an app name or website, such as Slack or notion.so.");
-      const guide = await getGuide(input.value.slug);
+      const guide = await readGuide(input.value.slug);
       if (!guide.ok) return failure("Guides are unavailable right now.");
       if (guide.value === null) {
         return text(`No guide for ${app} yet. Call generate_guide to research it live.`);
@@ -81,7 +82,7 @@ export function createMcpServer(context: McpContext): McpServer {
       if (!input.ok) return failure("Give an app name or website, such as Slack or notion.so.");
 
       // Same rules as the website: cache hits are free, new guides spend the IP's budget.
-      const existing = await getGuide(input.value.slug);
+      const existing = await readGuide(input.value.slug);
       if (existing.ok && existing.value !== null) {
         return text(withLink(existing.value, context.origin));
       }
@@ -94,10 +95,10 @@ export function createMcpServer(context: McpContext): McpServer {
         );
       }
 
-      for await (const event of runPipeline(app)) {
+      for await (const event of onSaved(runPipeline(app), context.guideSaved)) {
         if (event.type === "error") return failure(event.message);
         if (event.type === "done") {
-          const guide = await getGuide(event.slug);
+          const guide = await readGuide(event.slug);
           if (!guide.ok || guide.value === null) return failure("The guide could not be loaded.");
           return text(withLink(guide.value, context.origin));
         }
@@ -110,7 +111,7 @@ export function createMcpServer(context: McpContext): McpServer {
 }
 
 function summaryLine(guide: GuideSummaryView, origin: string): string {
-  return `- ${guide.name} (${guide.slug}): ${guide.difficultyLabel} ${guide.difficulty}/5, dev ${formatDuration(guide.devTime)}, production ${formatDuration(guide.productionTime)}. ${origin}/apps/${guide.slug}`;
+  return `- ${guide.name} (${guide.slug}): ${guide.difficultyLabel} ${guide.difficulty}/5, dev ${formatDuration(guide.devTime)} (${formatBasis(guide.devTime)}), production ${formatDuration(guide.productionTime)} (${formatBasis(guide.productionTime)}). ${origin}/apps/${guide.slug}`;
 }
 
 function withLink(guide: Guide, origin: string): string {

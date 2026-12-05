@@ -1,20 +1,34 @@
-import type { Claim, Duration, Evidence, Guide } from "./schema";
+import { z } from "zod";
+import {
+  DifficultyLabelSchema,
+  DifficultySchema,
+  DurationSchema,
+  GuideMetaSchema,
+  type Claim,
+  type Evidence,
+  type Guide,
+} from "./schema";
 
 export type EvidenceCounts = Record<Evidence, number>;
 
-export type GuideSummaryView = Pick<
-  Guide["summary"],
-  "verdict" | "difficulty" | "difficultyLabel"
-> & {
-  slug: string;
-  name: string;
-  mode: Guide["meta"]["mode"];
-  generatedAt: string;
-  humanVerified: boolean;
-  devTime: Duration;
-  productionTime: Duration;
-  evidence: EvidenceCounts;
-};
+const count = z.number().int().nonnegative();
+
+// Stored next to each generated guide so listing never loads whole guides.
+export const GuideSummaryViewSchema = z.strictObject({
+  slug: z.string(),
+  name: z.string(),
+  verdict: z.string(),
+  difficulty: DifficultySchema,
+  difficultyLabel: DifficultyLabelSchema,
+  mode: GuideMetaSchema.shape.mode,
+  generatedAt: z.string(),
+  humanVerified: z.boolean(),
+  devTime: DurationSchema,
+  productionTime: DurationSchema,
+  evidence: z.strictObject({ tested: count, sourced: count, unverified: count }),
+});
+
+export type GuideSummaryView = z.infer<typeof GuideSummaryViewSchema>;
 
 export function toSummary(guide: Guide): GuideSummaryView {
   return {

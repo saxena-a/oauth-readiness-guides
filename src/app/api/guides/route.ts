@@ -1,9 +1,7 @@
-import { connection } from "next/server";
-import { listGuides } from "@/server/store/guides";
+import { readGuideList } from "@/server/store/cached-guides";
 
 export async function GET(): Promise<Response> {
-  await connection();
-  const guides = await listGuides();
+  const guides = await readGuideList();
   if (!guides.ok) {
     return Response.json({ error: "Guides are unavailable right now." }, { status: 503 });
   }

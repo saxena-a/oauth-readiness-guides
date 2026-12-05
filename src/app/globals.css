@@ -1,20 +1,103 @@
 @import "tailwindcss";
 
+/*
+ * Neutral, hairline, near-square: a documentation-tool look where content carries the
+ * color. One electric blue marks what is interactive or current; green, blue and amber
+ * are reserved for evidence (tested, sourced, unverified) so they always mean the same.
+ */
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-zinc-50: #fafafa;
+  --color-zinc-100: #f3f3f3;
+  --color-zinc-200: #e5e5e5;
+  --color-zinc-300: #d4d4d4;
+  --color-zinc-400: #a1a1a1;
+  --color-zinc-500: #737373;
+  --color-zinc-600: #585858;
+  --color-zinc-700: #3d3d3d;
+  --color-zinc-800: #262626;
+  --color-zinc-900: #0f0f0f;
+  --color-zinc-950: #0a0a0a;
+
+  --color-accent: #0007cd;
+  --color-accent-soft: #eef0ff;
+  --color-accent-line: #c7cbff;
+
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
+
+  --animate-fade-up: fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.15s ease-out both;
+  --animate-pop: pop 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+    }
+  }
+}
+
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, var(--color-zinc-200) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-zinc-200) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--color-accent-line);
+  color: var(--color-zinc-950);
+}
+
+:focus-visible {
+  outline-color: var(--color-accent);
+}
+
+:target {
+  scroll-margin-top: 7.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-}
-
-:target {
-  scroll-margin-top: 5rem;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

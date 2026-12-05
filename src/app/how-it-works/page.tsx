@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
-import { CopyButton } from "@/components/copy-button";
+import type { ReactNode } from "react";
 import { DIFFICULTY_LABELS, type Difficulty } from "@/lib/schema";
 
 export const metadata: Metadata = {
@@ -153,9 +151,12 @@ export default function HowItWorks() {
             <code className="font-mono text-sm">generate_guide</code>. Generation follows the same
             hourly limit as the website.
           </p>
-          <Suspense fallback={<McpSetup mcpUrl="https://your-deployment.vercel.app/api/mcp" />}>
-            <DeploymentMcpSetup />
-          </Suspense>
+          <p>
+            <Link href="/mcp" className="font-medium text-accent underline underline-offset-2">
+              Connect the MCP server
+            </Link>{" "}
+            for setup in Claude Code, Claude.ai, Cursor, VS Code and Windsurf.
+          </p>
         </Topic>
       </article>
     </div>
@@ -170,50 +171,6 @@ function Topic({ id, title, children }: { id: string; title: string; children: R
       </h2>
       <div className="space-y-4 leading-relaxed text-zinc-700">{children}</div>
     </section>
-  );
-}
-
-// Shows this deployment's own endpoint, so the snippets work when copied.
-async function DeploymentMcpSetup() {
-  const host = (await headers()).get("host") ?? "your-deployment.vercel.app";
-  const protocol = host.startsWith("localhost") ? "http" : "https";
-  return <McpSetup mcpUrl={`${protocol}://${host}/api/mcp`} />;
-}
-
-function McpSetup({ mcpUrl }: { mcpUrl: string }) {
-  return (
-    <>
-      <Snippet
-        label="Claude Code"
-        code={`claude mcp add --transport http oauth-readiness ${mcpUrl}`}
-      />
-      <Snippet
-        label="Cursor, VS Code and other clients (mcp.json)"
-        code={JSON.stringify(
-          { mcpServers: { "oauth-readiness": { type: "http", url: mcpUrl } } },
-          null,
-          2,
-        )}
-      />
-      <p>
-        In Claude.ai or Claude Desktop, add a custom connector with the URL{" "}
-        <code className="font-mono text-sm break-all">{mcpUrl}</code>.
-      </p>
-    </>
-  );
-}
-
-function Snippet({ label, code }: { label: string; code: string }) {
-  return (
-    <figure className="overflow-hidden rounded-xl bg-zinc-950">
-      <figcaption className="flex items-center justify-between border-b border-white/10 px-4 py-2">
-        <span className="text-xs text-zinc-400">{label}</span>
-        <CopyButton text={code} label="Copy" description={label} compact />
-      </figcaption>
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-zinc-100">
-        <code>{code}</code>
-      </pre>
-    </figure>
   );
 }
 
