@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "app": {
+    "name": "Microsoft Outlook",
+    "slug": "microsoft-outlook",
+    "website": "https://microsoft.com",
+    "developerDocsUrl": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth"
+  },
+  "summary": {
+    "verdict": "You can connect your initial test account within an hour by registering an app in Microsoft Entra. Full production publishing to Microsoft Marketplace requires a certification review that can take up to four weeks.",
+    "difficulty": 3,
+    "difficultyLabel": "Moderate",
+    "difficultyReasons": [
+      "Production requires provider review or approval (claim c-10, sourced)",
+      "Business, publisher or domain verification is required (claim c-11, sourced)"
+    ],
+    "devTime": { "min": 30, "max": 60, "unit": "minutes", "basis": "estimate" },
+    "productionTime": { "min": 1, "max": 4, "unit": "weeks", "basis": "sourced" },
+    "reviewRequired": true,
+    "composioManaged": false
+  },
+  "oauth": {
+    "pkce": true,
+    "refreshTokens": true,
+    "scopesDocUrl": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth",
+    "redirectUriRules": "https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect",
+    "claimIds": ["c-3", "c-5", "c-6"]
+  },
+  "devTrack": [
+    {
+      "id": "s-dev-1",
+      "title": "Register Application in Microsoft Entra",
+      "detail": "Create a new application registration in Microsoft Entra to obtain a Client ID for your app.",
+      "actor": "developer",
+      "effortMinutes": 15,
+      "url": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth",
+      "claimIds": ["c-1"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-2",
+      "title": "Configure Scopes and API Permissions",
+      "detail": "Add necessary Outlook resource permissions (such as IMAP, POP, or SMTP access) and request the offline_access scope if refresh tokens are needed.",
+      "actor": "developer",
+      "effortMinutes": 10,
+      "url": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth",
+      "claimIds": ["c-2", "c-3"],
+      "imageIds": ["img-1"]
+    },
+    {
+      "id": "s-dev-3",
+      "title": "Grant Admin Consent if Required",
+      "detail": "If using application permissions to access Exchange Online mailboxes, obtain tenant admin consent.",
+      "actor": "developer",
+      "effortMinutes": 5,
+      "url": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth",
+      "claimIds": ["c-4"],
+      "imageIds": ["img-2"]
+    }
+  ],
+  "productionTrack": [
+    {
+      "id": "s-prod-1",
+      "title": "Validate Manifest File",
+      "detail": "Use Microsoft's package validation service tool to check manifest compliance prior to submitting your app.",
+      "actor": "agent",
+      "effortMinutes": 15,
+      "url": "https://learn.microsoft.com/en-us/partner-center/marketplace-offers/checklist",
+      "claimIds": ["c-8"],
+      "imageIds": []
+    },
+    {
+      "id": "s-prod-2",
+      "title": "Provide Required URLs and Test Instructions",
+      "detail": "Provide valid HTTPS URLs for support, privacy policy, and EULA, along with testing instructions in Partner Center.",
+      "actor": "developer",
+      "effortMinutes": 30,
+      "url": "https://learn.microsoft.com/en-us/partner-center/marketplace-offers/checklist",
+      "claimIds": ["c-9"],
+      "imageIds": ["img-3"]
+    },
+    {
+      "id": "s-prod-3",
+      "title": "Submit Offer for Marketplace Certification",
+      "detail": "Submit your offer in Partner Center to begin automated validation and manual certification review.",
+      "actor": "developer",
+      "effortMinutes": 15,
+      "url": "https://learn.microsoft.com/en-us/partner-center/marketplace-offers/review-publish-offer",
+      "claimIds": ["c-10", "c-7"],
+      "imageIds": ["img-4"]
+    },
+    {
+      "id": "s-prod-4",
+      "title": "Marketplace Certification Review",
+      "detail": "Wait for Microsoft reviewers to complete technical, content, and publisher eligibility validations.",
+      "actor": "provider",
+      "url": "https://learn.microsoft.com/en-us/partner-center/marketplace-offers/review-publish-offer",
+      "claimIds": ["c-10", "c-7", "c-11"],
+      "imageIds": []
+    }
+  ],
+  "requirements": [
+    {
+      "id": "r-1",
+      "item": "Microsoft Entra Application Registration",
+      "requiredFor": "dev",
+      "claimIds": ["c-1"]
+    },
+    {
+      "id": "r-2",
+      "item": "Tenant Admin Consent for Application Permissions",
+      "requiredFor": "dev",
+      "claimIds": ["c-4"]
+    },
+    {
+      "id": "r-3",
+      "item": "Support, Privacy Policy, and EULA URLs",
+      "requiredFor": "production",
+      "claimIds": ["c-9"]
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "g-1",
+      "title": "Outlook API Throttling Limits",
+      "detail": "Outlook REST and Microsoft Graph endpoints enforce limits like 10,000 requests per 10 minutes per user per app ID. Exceeding limits triggers a 429 status response containing a Retry-After header.",
+      "claimIds": ["c-12", "c-13"]
+    },
+    {
+      "id": "g-2",
+      "title": "Marketplace Review Lead Time",
+      "detail": "App review and certification for Microsoft Marketplace can take up to four weeks from initial submission until approval.",
+      "claimIds": ["c-7"]
+    }
+  ],
+  "uncertainties": [
+    "Specific authorization and token endpoint URLs were not explicitly stated in the provided sources.",
+    "Whether a paid security assessment or security audit is required for production was not stated in the sources.",
+    "The exact token lifetime for access tokens was not stated in the sources."
+  ],
+  "claims": [
+    {
+      "id": "c-1",
+      "text": "Applications must be registered with Microsoft Entra to use OAuth authentication.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "To use OAuth, an application must be registered with Microsoft Entra.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-2",
+      "text": "Full scopes including Outlook resource URLs must be specified when requesting access tokens.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "Ensure to specify the full scopes, including Outlook resource URLs, when authorizing your application and requesting an access token.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-3",
+      "text": "Approving the offline_access scope allows the app to receive long-lived refresh tokens.",
+      "evidence": "unverified",
+      "sourceId": "src-4",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-4",
+      "text": "Accessing Exchange Online mailboxes via POP or IMAP using application permissions requires tenant admin consent.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "To access Exchange mailboxes via POP or IMAP, your Entra application must get tenant admin consent for each tenant.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-5",
+      "text": "The redirect URI https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect can be added for OAuth provider registration.",
+      "evidence": "sourced",
+      "sourceId": "src-6",
+      "quote": "https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-6",
+      "text": "PKCE support is enabled by default in the OAuth 2.0 authorization code flow for plugins.",
+      "evidence": "sourced",
+      "sourceId": "src-6",
+      "quote": "with Proof Key for Code Exchange (PKCE) support enabled by default.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-7",
+      "text": "Submitting an app for marketplace review can take up to four weeks for final approval.",
+      "evidence": "sourced",
+      "sourceId": "src-3",
+      "quote": "Submitting your app for review can take up to four weeks from first submission until final approval, so preparation is crucial.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-8",
+      "text": "A package validation tool is available to check manifest compliance before submitting an app.",
+      "evidence": "sourced",
+      "sourceId": "src-3",
+      "quote": "There's a tool you can use to validate your manifest file.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-9",
+      "text": "Valid URLs for support, privacy policy, and EULA are required for app submission.",
+      "evidence": "sourced",
+      "sourceId": "src-3",
+      "quote": "The addresses for a support URL, a privacy policy URL, and an end user license agreement (EULA) URL are required.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-10",
+      "text": "Offers submitted to Microsoft Marketplace must undergo certification before being published.",
+      "evidence": "sourced",
+      "sourceId": "src-5",
+      "quote": "Offers submitted to Microsoft Marketplace must be certified before being published.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-11",
+      "text": "Each offer type checks publisher business eligibility criteria during certification.",
+      "evidence": "sourced",
+      "sourceId": "src-5",
+      "quote": "Each offer type checks a set of required base eligibility criteria.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-12",
+      "text": "Outlook APIs enforce a rate limit of 10,000 requests per 10 minutes per user per app ID.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "The limit is 10000 requests per 10-minute period, per user (or group), per app ID.",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    },
+    {
+      "id": "c-13",
+      "text": "Exceeding rate limits produces a 429 server response containing a Retry-After header.",
+      "evidence": "unverified",
+      "sourceId": "src-1",
+      "checkedAt": "2026-12-05T14:14:18.969Z"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-1",
+      "url": "https://devblogs.microsoft.com/microsoft365dev/throttling-coming-to-outlook-api-and-microsoft-graph",
+      "title": "Throttling coming to Outlook API and Microsoft Graph - Microsoft 365 Developer Blog",
+      "kind": "official"
+    },
+    {
+      "id": "src-2",
+      "url": "https://learn.microsoft.com/en-us/graph/throttling-limits",
+      "title": "Microsoft Graph service-specific throttling limits - Microsoft Graph | Microsoft Learn",
+      "kind": "official"
+    },
+    {
+      "id": "src-3",
+      "url": "https://learn.microsoft.com/en-us/partner-center/marketplace-offers/checklist",
+      "title": "Microsoft 365 app publishing checklist - Marketplace publisher | Microsoft Learn",
+      "kind": "official"
+    },
+    {
+      "id": "src-4",
+      "url": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth",
+      "title": "Authenticate an IMAP, POP or SMTP connection using OAuth | Microsoft Learn",
+      "kind": "official"
+    },
+    {
+      "id": "src-5",
+      "url": "https://learn.microsoft.com/en-us/partner-center/marketplace-offers/review-publish-offer",
+      "title": "How to review and publish an offer to Microsoft Marketplace - Marketplace publisher | Microsoft Learn",
+      "kind": "official"
+    },
+    {
+      "id": "src-6",
+      "url": "https://learn.microsoft.com/en-us/plugins/plugin-authentication-oauth",
+      "title": "Configure OAuth 2.0 authentication | Microsoft Learn",
+      "kind": "official"
+    }
+  ],
+  "images": [
+    {
+      "id": "img-1",
+      "url": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/media/pop-imap-smtp-permission.png",
+      "alt": "pop-imap-permission",
+      "sourceId": "src-4"
+    },
+    {
+      "id": "img-2",
+      "url": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/media/grant-consent.png",
+      "alt": "Screenshot of how to grant admin consent.",
+      "sourceId": "src-4"
+    },
+    {
+      "id": "img-3",
+      "url": "https://learn.microsoft.com/en-us/partner-center/media/marketplace-offers/add-in-submission-guide/step-5-b-validation.jpg",
+      "alt": "Support information fillable form fields.",
+      "sourceId": "src-3"
+    },
+    {
+      "id": "img-4",
+      "url": "https://learn.microsoft.com/en-us/partner-center/media/marketplace-offers/publish-status-publisher-signoff.png",
+      "alt": "Illustrates the Offer overview page for an offer in Partner Center. The Go live button and preview links are shown.",
+      "sourceId": "src-5"
+    }
+  ],
+  "composio": null,
+  "probes": [
+    {
+      "id": "p-docs-2",
+      "name": "docs_reachable",
+      "target": "https://learn.microsoft.com/en-us/partner-center/marketplace-offers/checklist",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:14:16.994Z"
+    },
+    {
+      "id": "p-docs-3",
+      "name": "docs_reachable",
+      "target": "https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:14:17.078Z"
+    },
+    {
+      "id": "p-docs-5",
+      "name": "docs_reachable",
+      "target": "https://learn.microsoft.com/en-us/plugins/plugin-authentication-oauth",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:14:17.087Z"
+    },
+    {
+      "id": "p-docs-4",
+      "name": "docs_reachable",
+      "target": "https://learn.microsoft.com/en-us/partner-center/marketplace-offers/review-publish-offer",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:14:17.130Z"
+    },
+    {
+      "id": "p-composio",
+      "name": "composio_managed",
+      "target": "https://backend.composio.dev/api/v3.1/toolkits/microsoftoutlook",
+      "ok": true,
+      "observation": "No Composio toolkit named microsoftoutlook",
+      "ranAt": "2026-12-05T14:14:17.507Z"
+    },
+    {
+      "id": "p-docs-1",
+      "name": "docs_reachable",
+      "target": "https://devblogs.microsoft.com/microsoft365dev/throttling-coming-to-outlook-api-and-microsoft-graph",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:14:18.968Z"
+    }
+  ],
+  "meta": {
+    "mode": "curated",
+    "generatedAt": "2026-12-05T14:14:18.975Z",
+    "model": "gemini:gemini-3.5-flash",
+    "humanVerified": false
+  }
+}

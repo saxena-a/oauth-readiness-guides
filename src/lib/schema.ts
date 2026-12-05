@@ -48,6 +48,41 @@ export const ClaimSchema = z
     path: ["testedBy"],
   });
 
+// A screenshot from an official documentation page. Served through this site's own
+// image route, so the url is fetched server-side and never hotlinked.
+export const ImageSchema = z.strictObject({
+  id: IdSchema,
+  url: z.url({ protocol: /^https$/ }),
+  alt: TextSchema,
+  sourceId: IdSchema,
+});
+
+export const MAX_IMAGES_PER_STEP = 2;
+
+export const ToolInputSchema = z.strictObject({
+  name: TextSchema,
+  type: TextSchema,
+  required: z.boolean(),
+});
+
+// A Composio tool, as listed by the Composio API. Third-party text: rendered as plain
+// text only and never sent to the model.
+export const ComposioToolSchema = z.strictObject({
+  slug: TextSchema,
+  name: TextSchema,
+  description: z.string(),
+  scopes: z.array(z.string()),
+  inputs: z.array(ToolInputSchema),
+});
+
+export const ComposioToolkitSchema = z.strictObject({
+  slug: TextSchema,
+  authSchemes: z.array(z.string()),
+  managedAuth: z.boolean(),
+  tools: z.array(ComposioToolSchema),
+  checkedAt: TimestampSchema,
+});
+
 export const StepSchema = z.strictObject({
   id: IdSchema,
   title: TextSchema,
@@ -56,6 +91,7 @@ export const StepSchema = z.strictObject({
   effortMinutes: z.number().nonnegative().optional(),
   url: WebUrlSchema.optional(),
   claimIds: z.array(IdSchema),
+  imageIds: z.array(IdSchema).max(MAX_IMAGES_PER_STEP).default([]),
 });
 
 export const RequirementSchema = z.strictObject({
@@ -145,6 +181,8 @@ export const GuideSchema = z.strictObject({
   uncertainties: z.array(TextSchema),
   claims: z.array(ClaimSchema),
   sources: z.array(SourceSchema),
+  images: z.array(ImageSchema).default([]),
+  composio: ComposioToolkitSchema.nullable().default(null),
   probes: z.array(ProbeSchema),
   meta: GuideMetaSchema,
 });
@@ -155,6 +193,9 @@ export type Duration = z.infer<typeof DurationSchema>;
 export type Source = z.infer<typeof SourceSchema>;
 export type Claim = z.infer<typeof ClaimSchema>;
 export type Step = z.infer<typeof StepSchema>;
+export type GuideImage = z.infer<typeof ImageSchema>;
+export type ComposioTool = z.infer<typeof ComposioToolSchema>;
+export type ComposioToolkit = z.infer<typeof ComposioToolkitSchema>;
 export type Requirement = z.infer<typeof RequirementSchema>;
 export type Gotcha = z.infer<typeof GotchaSchema>;
 export type Probe = z.infer<typeof ProbeSchema>;

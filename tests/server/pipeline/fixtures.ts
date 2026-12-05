@@ -60,6 +60,7 @@ export function extraction(overrides: Partial<Extraction> = {}): Extraction {
         effortMinutes: 5,
         url: "https://developers.linear.app/docs/oauth/authentication",
         claimIds: ["m-create"],
+        imageIds: [],
       },
     ],
     productionTrack: [],

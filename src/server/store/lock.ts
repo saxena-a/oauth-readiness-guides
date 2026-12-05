@@ -6,7 +6,7 @@ import { getRedis } from "./redis";
 export type Lock = { key: string; token: string };
 export type LockError = "unavailable";
 
-const LOCK_TTL_SECONDS = 120;
+const LOCK_TTL_SECONDS = 300;
 
 // Deletes the lock only if this run still owns it, so an expired lock that another
 // run has since acquired is never released by mistake.

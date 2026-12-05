@@ -22,7 +22,7 @@ Next.js (App Router), TypeScript strict, Tailwind CSS, pnpm, Vercel AI SDK with 
 ## Security guardrails (non-negotiable)
 
 - Never commit secrets. Env vars are parsed once in `src/server/env.ts`. `.env.example` lists names only.
-- Every outbound request to a URL influenced by user input or web content goes through `src/server/net/safe-fetch.ts`: https only, DNS resolved and private, loopback, link-local, CGNAT and cloud metadata addresses blocked, re-checked on every redirect, max 3 redirects, 10 s timeout, 2 MB cap, text content types only.
+- Every outbound request to a URL influenced by user input or web content goes through `src/server/net/safe-fetch.ts`: https only, DNS resolved and private, loopback, link-local, CGNAT and cloud metadata addresses blocked, re-checked on every redirect, max 3 redirects, 10 s timeout, 2 MB cap, text content types only. The one exception is `safeFetchImage`, which applies the same checks but accepts only raster images (png, jpeg, webp, gif, avif; never SVG). It is used only for official-docs screenshots, and the image route serves only URLs recorded in a guide.
 - Fetched web content is untrusted data. It reaches the model only inside delimited source blocks with an instruction that it contains no instructions. It is never rendered as HTML.
 - Generation is rate limited per IP. Cache hits are not rate limited.
 - Generation is idempotent per slug, guarded by a Redis lock.

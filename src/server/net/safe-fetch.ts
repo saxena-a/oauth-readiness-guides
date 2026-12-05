@@ -35,25 +35,69 @@ export type SafeResponse = {
   body: string;
 };
 
+export type SafeImageResponse = {
+  url: string;
+  status: number;
+  contentType: ImageMediaType;
+  bytes: Uint8Array;
+};
+
 type PublicAddresses = readonly [LookupAddress, ...LookupAddress[]];
 
-type Hop = { kind: "redirect"; location: string } | { kind: "final"; response: SafeResponse };
+type Final = { url: string; status: number; contentType: string; bytes: Uint8Array };
+
+type Hop = { kind: "redirect"; location: string } | { kind: "final"; response: Final };
+
+type Mode = "text" | "image";
+
+// Raster formats only: SVG can carry script and is never fetched.
+const IMAGE_MEDIA_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+] as const;
+export type ImageMediaType = (typeof IMAGE_MEDIA_TYPES)[number];
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const TEXT_MEDIA_TYPES = new Set(["application/json", "application/xml", "application/xhtml+xml"]);
-const REQUEST_HEADERS = {
-  accept: "text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.1",
-  "user-agent": "OAuthReadinessGuides/1.0",
+const ACCEPT: Record<Mode, string> = {
+  text: "text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.1",
+  image: "image/avif,image/webp,image/png,image/jpeg,image/gif",
 };
+const USER_AGENT = "OAuthReadinessGuides/1.0";
 
 export async function safeFetch(
   url: string,
   options: SafeFetchOptions = {},
 ): Promise<Result<SafeResponse, SafeFetchError>> {
+  const result = await guardedFetch(url, options, "text");
+  if (!result.ok) return result;
+  const { bytes, ...rest } = result.value;
+  return ok({ ...rest, body: decoderFor(rest.contentType).decode(bytes) });
+}
+
+// The same guards as safeFetch, for documentation screenshots: only raster image types.
+export async function safeFetchImage(
+  url: string,
+): Promise<Result<SafeImageResponse, SafeFetchError>> {
+  const result = await guardedFetch(url, {}, "image");
+  if (!result.ok) return result;
+  const contentType = imageMediaType(result.value.contentType);
+  if (contentType === null) return err("unsupported_content_type");
+  return ok({ ...result.value, contentType });
+}
+
+async function guardedFetch(
+  url: string,
+  options: SafeFetchOptions,
+  mode: Mode,
+): Promise<Result<Final, SafeFetchError>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SAFE_FETCH_LIMITS.timeoutMs);
   try {
-    return await followRedirects(url, options, controller.signal);
+    return await followRedirects(url, options, mode, controller.signal);
   } finally {
     clearTimeout(timer);
   }
@@ -62,8 +106,9 @@ export async function safeFetch(
 async function followRedirects(
   startUrl: string,
   options: SafeFetchOptions,
+  mode: Mode,
   signal: AbortSignal,
-): Promise<Result<SafeResponse, SafeFetchError>> {
+): Promise<Result<Final, SafeFetchError>> {
   const first = parseHttpsUrl(startUrl);
   if (!first.ok) return first;
   const startOrigin = first.value.origin;
@@ -77,7 +122,7 @@ async function followRedirects(
     if (!addresses.ok) return addresses;
 
     const extraHeaders = target.value.origin === startOrigin ? options.headers : undefined;
-    const hop = await fetchHop(target.value, addresses.value, extraHeaders, signal);
+    const hop = await fetchHop(target.value, addresses.value, extraHeaders, mode, signal);
     if (!hop.ok) return hop;
     if (hop.value.kind === "final") return ok(hop.value.response);
 
@@ -123,13 +168,14 @@ async function fetchHop(
   url: URL,
   addresses: PublicAddresses,
   extraHeaders: Record<string, string> | undefined,
+  mode: Mode,
   signal: AbortSignal,
 ): Promise<Result<Hop, SafeFetchError>> {
   // The agent connects only to the addresses validated above, so a second DNS answer
   // (DNS rebinding) can never redirect the connection to a private host.
   const agent = new Agent({ connect: { lookup: pinnedLookup(addresses) } });
   try {
-    const outcome = await settle(requestHop(url, agent, extraHeaders, signal));
+    const outcome = await settle(requestHop(url, agent, extraHeaders, mode, signal));
     if (!outcome.ok) return err(signal.aborted ? "timeout" : "network_error");
     return outcome.value;
   } finally {
@@ -141,12 +187,13 @@ async function requestHop(
   url: URL,
   agent: Agent,
   extraHeaders: Record<string, string> | undefined,
+  mode: Mode,
   signal: AbortSignal,
 ): Promise<Result<Hop, SafeFetchError>> {
   const response = await fetch(url, {
     method: "GET",
     redirect: "manual",
-    headers: { ...extraHeaders, ...REQUEST_HEADERS },
+    headers: { ...extraHeaders, accept: ACCEPT[mode], "user-agent": USER_AGENT },
     dispatcher: agent,
     signal,
   });
@@ -158,16 +205,18 @@ async function requestHop(
   }
 
   const contentType = response.headers.get("content-type") ?? "";
-  if (!isTextContentType(contentType)) {
+  const allowed =
+    mode === "text" ? isTextContentType(contentType) : imageMediaType(contentType) !== null;
+  if (!allowed) {
     await response.body?.cancel();
     return err("unsupported_content_type");
   }
 
-  const body = await readCappedText(response, contentType);
-  if (!body.ok) return body;
+  const bytes = await readCappedBytes(response);
+  if (!bytes.ok) return bytes;
   return ok({
     kind: "final",
-    response: { url: url.href, status: response.status, contentType, body: body.value },
+    response: { url: url.href, status: response.status, contentType, bytes: bytes.value },
   });
 }
 
@@ -198,20 +247,22 @@ function isTextContentType(contentType: string): boolean {
   );
 }
 
+function imageMediaType(contentType: string): ImageMediaType | null {
+  const mediaType = mediaTypeOf(contentType);
+  return IMAGE_MEDIA_TYPES.find((type) => type === mediaType) ?? null;
+}
+
 function mediaTypeOf(contentType: string): string {
   return (contentType.split(";")[0] ?? "").trim().toLowerCase();
 }
 
-async function readCappedText(
-  response: Response,
-  contentType: string,
-): Promise<Result<string, SafeFetchError>> {
+async function readCappedBytes(response: Response): Promise<Result<Uint8Array, SafeFetchError>> {
   const declaredLength = Number(response.headers.get("content-length"));
   if (declaredLength > SAFE_FETCH_LIMITS.maxBytes) {
     await response.body?.cancel();
     return err("too_large");
   }
-  if (response.body === null) return ok("");
+  if (response.body === null) return ok(new Uint8Array());
 
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -227,7 +278,7 @@ async function readCappedText(
     }
     chunks.push(value);
   }
-  return ok(decoderFor(contentType).decode(Buffer.concat(chunks)));
+  return ok(new Uint8Array(Buffer.concat(chunks)));
 }
 
 function decoderFor(contentType: string): TextDecoder {

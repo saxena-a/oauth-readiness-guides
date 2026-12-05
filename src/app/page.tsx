@@ -8,23 +8,25 @@ import { listGuides } from "@/server/store/guides";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <div className="space-y-10">
-      <section aria-labelledby="intro-heading" className="max-w-2xl space-y-4">
-        <h1 id="intro-heading" className="text-3xl font-semibold tracking-tight">
-          How long until your users can connect?
+    <div className="space-y-16">
+      <section
+        id="search"
+        aria-labelledby="intro-heading"
+        className="mx-auto max-w-2xl scroll-mt-24 space-y-6 pt-6 text-center"
+      >
+        <h1
+          id="intro-heading"
+          className="text-4xl font-semibold tracking-tight text-balance text-zinc-950 sm:text-5xl"
+        >
+          Ship OAuth without the guesswork
         </h1>
-        <p className="text-zinc-700">
-          Each guide separates two timelines: getting an OAuth app working in dev, and getting it
-          approved so any user can connect. Every claim shows whether it was tested, sourced or is
-          unverified.
+        <p className="text-lg text-zinc-600">
+          Setup steps, endpoints and approval time for any app. Every claim sourced.
         </p>
         <SearchForm />
       </section>
 
-      <section aria-labelledby="library-heading" className="space-y-4">
-        <h2 id="library-heading" className="text-xl font-semibold">
-          Library
-        </h2>
+      <section id="library" aria-labelledby="library-heading" className="scroll-mt-20 space-y-5">
         <Suspense fallback={<EmptyNote>Loading guides…</EmptyNote>}>
           <Library searchParams={searchParams} />
         </Suspense>
@@ -45,21 +47,24 @@ async function Library({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const shown = guides.value.filter((guide) => active === null || guide.difficulty === active);
 
   return (
-    <div className="space-y-4">
-      <TierFilter active={active} />
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="library-heading" className="text-lg font-semibold tracking-tight">
+          Library <span className="font-normal text-zinc-400">{guides.value.length}</span>
+        </h2>
+        <TierFilter active={active} />
+      </div>
       {shown.length === 0 ? (
         <EmptyNote>
-          {guides.value.length === 0
-            ? "No guides yet. Search for an app above."
-            : "No guides at this tier yet."}
+          {guides.value.length === 0 ? "No guides yet." : "No guides at this level yet."}
         </EmptyNote>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((guide) => (
             <GuideCard key={guide.slug} guide={guide} />
           ))}
         </ul>
       )}
-    </div>
+    </>
   );
 }

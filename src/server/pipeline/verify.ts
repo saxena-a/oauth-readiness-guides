@@ -3,12 +3,15 @@ import type {
   Claim,
   Gotcha,
   Guide,
+  GuideImage,
   OAuthDetails,
   Probe,
   Requirement,
   Step,
   VerificationRecord,
 } from "@/lib/schema";
+import { MAX_IMAGES_PER_STEP } from "@/lib/schema";
+import type { DocImage } from "./doc-images";
 import type { Extraction } from "./extract";
 import type { ResearchSource } from "./types";
 import { keySet, urlKey, withoutQuery } from "./urls";
@@ -32,6 +35,7 @@ export type VerifiedExtraction = {
   gotchas: Gotcha[];
   uncertainties: string[];
   claims: Claim[];
+  images: GuideImage[];
   humanVerified: boolean;
 };
 
@@ -40,6 +44,8 @@ export type VerifyInput = {
   extraction: Extraction;
   sources: readonly ResearchSource[];
   probes: readonly Probe[];
+  // Screenshots already confirmed reachable; any other image id from the model is dropped.
+  images?: readonly DocImage[];
   record: VerificationRecord | null;
   now: string;
 };
@@ -57,6 +63,12 @@ export function verifyExtraction(input: VerifyInput): VerifiedExtraction {
     ...probes.map((p) => p.target),
   ]);
   const keepUrl = (url: string | null) => allowedUrl(url, knownUrls);
+  const sourceIds = new Set(sources.map((source) => source.id));
+  const screenshots = attachImages(
+    buildSteps(extraction.devTrack, "s-dev", remap, keepUrl),
+    buildSteps(extraction.productionTrack, "s-prod", remap, keepUrl),
+    (input.images ?? []).filter((image) => sourceIds.has(image.sourceId)),
+  );
 
   const base: VerifiedExtraction = {
     verdict: extraction.verdict.trim(),
@@ -79,8 +91,8 @@ export function verifyExtraction(input: VerifyInput): VerifiedExtraction {
       redirectUriRules: nonEmpty(extraction.oauth.redirectUriRules),
       claimIds: remap(extraction.oauth.claimIds),
     },
-    devTrack: buildSteps(extraction.devTrack, "s-dev", remap, keepUrl),
-    productionTrack: buildSteps(extraction.productionTrack, "s-prod", remap, keepUrl),
+    devTrack: screenshots.devTrack,
+    productionTrack: screenshots.productionTrack,
     requirements: extraction.requirements.flatMap((requirement, index) => {
       const item = requirement.item.trim();
       if (item === "") return [];
@@ -101,6 +113,7 @@ export function verifyExtraction(input: VerifyInput): VerifiedExtraction {
     }),
     uncertainties: unique(extraction.uncertainties.map((text) => text.trim())),
     claims: tested,
+    images: screenshots.images,
     humanVerified: false,
   };
 
@@ -126,6 +139,7 @@ export function findInvariantViolations(guide: Guide): string[] {
     ...guide.probes.map((probe) => probe.target),
   ]);
 
+  const imageIds = new Set(guide.images.map((image) => image.id));
   const referenced = [
     guide.oauth,
     ...guide.devTrack,
@@ -148,11 +162,19 @@ export function findInvariantViolations(guide: Guide): string[] {
     ...guide.gotchas,
     ...guide.claims,
     ...guide.sources,
+    ...guide.images,
     ...guide.probes,
   ].map((item) => item.id);
 
   return [
     ...referenced.filter((id) => !claimIds.has(id)).map((id) => `unknown claim id ${id}`),
+    ...[...guide.devTrack, ...guide.productionTrack]
+      .flatMap((step) => step.imageIds)
+      .filter((id) => !imageIds.has(id))
+      .map((id) => `unknown image id ${id}`),
+    ...guide.images
+      .filter((image) => !sourceIds.has(image.sourceId))
+      .map((image) => `image ${image.id} has unknown source ${image.sourceId}`),
     ...guide.claims
       .flatMap((claim) => (claim.sourceId === undefined ? [] : [claim.sourceId]))
       .filter((id) => !sourceIds.has(id))
@@ -240,12 +262,49 @@ function remapFact(fact: RubricFact, remap: (ids: readonly string[]) => string[]
   return { value: fact.value, claimIds: remap(fact.claimIds) };
 }
 
+type BuiltStep = Omit<Step, "imageIds"> & { candidateImageIds: string[] };
+
+// Keeps only image ids that name a confirmed screenshot, at most two per step, and
+// renumbers the screenshots that are used in the order they first appear.
+function attachImages(
+  devTrack: readonly BuiltStep[],
+  productionTrack: readonly BuiltStep[],
+  candidates: readonly DocImage[],
+): { devTrack: Step[]; productionTrack: Step[]; images: GuideImage[] } {
+  const byId = new Map(candidates.map((image) => [image.id, image]));
+  const assigned = new Map<string, GuideImage>();
+  const finish = ({ candidateImageIds, ...step }: BuiltStep): Step => {
+    const imageIds = unique(candidateImageIds)
+      .flatMap((id) => {
+        const image = byId.get(id);
+        if (image === undefined) return [];
+        const existing = assigned.get(id);
+        if (existing !== undefined) return [existing.id];
+        const next = {
+          id: `img-${assigned.size + 1}`,
+          url: image.url,
+          alt: image.alt,
+          sourceId: image.sourceId,
+        };
+        assigned.set(id, next);
+        return [next.id];
+      })
+      .slice(0, MAX_IMAGES_PER_STEP);
+    return { ...step, imageIds };
+  };
+  const steps = { devTrack: devTrack.map(finish), productionTrack: productionTrack.map(finish) };
+  const used = new Set(
+    [...steps.devTrack, ...steps.productionTrack].flatMap((step) => step.imageIds),
+  );
+  return { ...steps, images: [...assigned.values()].filter((image) => used.has(image.id)) };
+}
+
 function buildSteps(
   steps: Extraction["devTrack"],
   prefix: string,
   remap: (ids: readonly string[]) => string[],
   keepUrl: (url: string | null) => string | undefined,
-): Step[] {
+): BuiltStep[] {
   return steps.flatMap((step, index) => {
     const title = step.title.trim();
     const detail = step.detail.trim();
@@ -260,6 +319,7 @@ function buildSteps(
         effortMinutes: effort !== null && effort >= 0 ? effort : undefined,
         url: keepUrl(step.url),
         claimIds: remap(step.claimIds),
+        candidateImageIds: step.imageIds,
       },
     ];
   });

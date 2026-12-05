@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef } from "react";
 import { z } from "zod";
-import { PROBE_LABELS } from "@/lib/format";
+import { displayHost, PROBE_LABELS } from "@/lib/format";
 import type { PipelineEvent, PipelineStage } from "@/lib/pipeline-events";
 import { parseEventFrames } from "@/lib/sse";
 import { Badge } from "./badge";
+import { ElapsedTime } from "./elapsed-time";
 import { StageList, type StageState } from "./stage-list";
 
 type Outcome =
@@ -127,23 +128,22 @@ export function GenerationView({ input }: { input: string }) {
 
   return (
     <div className="space-y-6">
-      <div aria-live="polite" role="status" className="text-sm text-zinc-700">
-        {outcome.kind === "running" ? "Generating. This usually takes about a minute." : null}
-        {outcome.kind === "done" ? (
-          <>
-            Guide ready. Opening it now, or{" "}
-            <Link href={`/apps/${outcome.slug}`} className="text-sky-800 underline">
-              open the guide
-            </Link>
-            .
-          </>
-        ) : null}
+      <div className="flex items-center justify-between gap-4 text-sm text-zinc-500">
+        <p aria-live="polite" role="status">
+          {outcome.kind === "running" ? "Usually about a minute." : null}
+          {outcome.kind === "done" ? (
+            <>
+              Ready.{" "}
+              <Link href={`/apps/${outcome.slug}`} className="text-zinc-900 underline">
+                Open the guide
+              </Link>
+            </>
+          ) : null}
+        </p>
+        <ElapsedTime running={outcome.kind === "running"} />
       </div>
       {outcome.kind === "error" ? (
-        <div
-          role="alert"
-          className="rounded-md border border-rose-300 bg-rose-50 p-4 text-rose-900"
-        >
+        <div role="alert" className="rounded-2xl bg-rose-50 p-5 text-rose-900">
           <p className="font-medium">{outcome.message}</p>
           <Link href="/" className="mt-2 inline-block text-sm underline">
             Back to the library
@@ -153,35 +153,42 @@ export function GenerationView({ input }: { input: string }) {
 
       <StageList stages={state.stages} />
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section aria-labelledby="sources-heading">
-          <h2 id="sources-heading" className="text-sm font-semibold text-zinc-900">
-            Sources found ({state.sources.length})
+      {state.sources.length > 0 ? (
+        <section aria-labelledby="sources-heading" className="space-y-2">
+          <h2 id="sources-heading" className="text-xs font-medium text-zinc-500">
+            Sources {state.sources.length}
           </h2>
-          <ul className="mt-2 space-y-1 text-sm">
+          <ul className="flex flex-wrap gap-1.5">
             {state.sources.map((source) => (
-              <li key={source.url} className="break-words text-zinc-700">
-                {source.title}
-                <span className="block text-xs break-all text-zinc-500">{source.url}</span>
+              <li
+                key={source.url}
+                title={source.title}
+                className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600"
+              >
+                {displayHost(source.url)}
               </li>
             ))}
           </ul>
         </section>
-        <section aria-labelledby="probes-heading">
-          <h2 id="probes-heading" className="text-sm font-semibold text-zinc-900">
-            Probe results ({state.probes.length})
+      ) : null}
+
+      {state.probes.length > 0 ? (
+        <section aria-labelledby="probes-heading" className="space-y-2">
+          <h2 id="probes-heading" className="text-xs font-medium text-zinc-500">
+            Probes {state.probes.length}
           </h2>
-          <ul className="mt-2 space-y-2 text-sm">
+          <ul className="flex flex-wrap gap-1.5">
             {state.probes.map((probe, index) => (
-              <li key={`${probe.name}-${index}`} className="text-zinc-700">
-                <Badge tone={probe.ok ? "good" : "bad"}>{probe.ok ? "Passed" : "Failed"}</Badge>{" "}
-                <span className="font-medium">{PROBE_LABELS[probe.name]}</span>
-                <span className="block text-xs break-words text-zinc-600">{probe.observation}</span>
+              <li key={`${probe.name}-${index}`} title={probe.observation}>
+                <Badge tone={probe.ok ? "good" : "bad"}>
+                  {probe.ok ? "✓" : "✕"} {PROBE_LABELS[probe.name]}
+                  <span className="sr-only">: {probe.ok ? "passed" : "failed"}</span>
+                </Badge>
               </li>
             ))}
           </ul>
         </section>
-      </div>
+      ) : null}
     </div>
   );
 }

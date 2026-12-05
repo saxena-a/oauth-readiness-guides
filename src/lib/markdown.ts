@@ -16,8 +16,8 @@ export function guideToMarkdown(guide: Guide): string {
     summaryTable(guide),
     list("Why this difficulty", guide.summary.difficultyReasons.map(text)),
     oauthSection(guide),
-    steps("Track A: working in dev", guide.devTrack),
-    steps("Track B: approved for production", guide.productionTrack),
+    steps("Track A: working in dev", guide.devTrack, guide),
+    steps("Track B: approved for production", guide.productionTrack, guide),
     requirements(guide),
     list(
       "Gotchas",
@@ -26,6 +26,7 @@ export function guideToMarkdown(guide: Guide): string {
       ),
     ),
     list("Uncertainties", guide.uncertainties.map(text)),
+    composioTools(guide),
     list(
       "Evidence",
       guide.claims.map((claim) => evidence(claim, guide)),
@@ -82,7 +83,7 @@ function oauthSection(guide: Guide): string {
   return `${list("OAuth details", rows)}${oauth.claimIds.length > 0 ? `\n\nSupported by${refs(oauth.claimIds)}` : ""}`;
 }
 
-function steps(title: string, track: readonly Step[]): string {
+function steps(title: string, track: readonly Step[], guide: Guide): string {
   if (track.length === 0) return `## ${title}\n\nNo steps.`;
   const items = track.map((step, index) => {
     const meta = [
@@ -91,8 +92,12 @@ function steps(title: string, track: readonly Step[]): string {
     ]
       .filter((part) => part !== null)
       .join(", ");
-    const link = step.url === undefined ? "" : ` ${step.url}`;
-    return `${index + 1}. **${text(step.title)}** (${meta}): ${text(step.detail)}${link}${refs(step.claimIds)}`;
+    const docLink = step.url === undefined ? "" : ` ${step.url}`;
+    const shots = step.imageIds.flatMap((imageId) => {
+      const image = guide.images.find((candidate) => candidate.id === imageId);
+      return image === undefined ? [] : [`\n   - Screenshot: ${link(image.alt, image.url)}`];
+    });
+    return `${index + 1}. **${text(step.title)}** (${meta}): ${text(step.detail)}${docLink}${refs(step.claimIds)}${shots.join("")}`;
   });
   return `## ${title}\n\n${items.join("\n")}`;
 }
@@ -128,6 +133,16 @@ function footer(guide: Guide): string {
     "---",
     `${meta.mode === "curated" ? "Curated" : "Generated"} ${formatTimestamp(meta.generatedAt)} with ${text(meta.model)}. Human verified: ${meta.humanVerified ? "yes" : "no"}.`,
   ].join("\n\n");
+}
+
+function composioTools(guide: Guide): string {
+  const toolkit = guide.composio;
+  if (toolkit === null || toolkit.tools.length === 0) return "";
+  const auth = toolkit.managedAuth ? "Composio-managed OAuth available" : "no managed OAuth";
+  return list(
+    `Tools via Composio (${toolkit.tools.length}, ${auth}, checked ${formatTimestamp(toolkit.checkedAt)})`,
+    toolkit.tools.map((tool) => `\`${tool.slug}\`: ${text(tool.name)}`),
+  );
 }
 
 function list(title: string, items: readonly string[]): string {

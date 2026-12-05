@@ -6,7 +6,7 @@ import { eventStreamResponse } from "@/server/sse";
 import { getGuide } from "@/server/store/guides";
 
 // Runs on Node.js: cacheComponents rules out the edge runtime and the runtime export.
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const GenerateRequestSchema = z.strictObject({ input: z.string() });
 

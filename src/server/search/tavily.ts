@@ -27,6 +27,8 @@ export type SearchError =
 export type SearchRequest = {
   query: string;
   maxResults?: number;
+  // Restricts results to these hostnames and their subdomains.
+  includeDomains?: readonly string[];
 };
 
 const TavilyResponseSchema = z.object({
@@ -74,6 +76,9 @@ async function postSearch(request: SearchRequest): Promise<Result<Response, Sear
         include_raw_content: "markdown",
         include_answer: false,
         include_images: false,
+        ...(request.includeDomains === undefined
+          ? {}
+          : { include_domains: [...request.includeDomains] }),
       }),
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     });

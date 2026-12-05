@@ -1,0 +1,1323 @@
+{
+  "version": 1,
+  "app": {
+    "name": "Gmail",
+    "slug": "google-gmail",
+    "website": "https://developers.google.com",
+    "developerDocsUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes"
+  },
+  "summary": {
+    "verdict": "You can set up local dev testing within an hour by creating a Google Cloud project and configuring your OAuth screen. Moving to production for a public application requires Google review and OAuth verification, which typically takes several days.",
+    "difficulty": 3,
+    "difficultyLabel": "Moderate",
+    "difficultyReasons": [
+      "Production requires provider review or approval (claim c-2, sourced)",
+      "A security assessment or paid audit is required (claim c-5, sourced)"
+    ],
+    "devTime": { "min": 15, "max": 60, "unit": "minutes", "basis": "estimate" },
+    "productionTime": { "min": 2, "max": 7, "unit": "days", "basis": "sourced" },
+    "reviewRequired": true,
+    "composioManaged": true
+  },
+  "oauth": {
+    "pkce": null,
+    "refreshTokens": true,
+    "scopesDocUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+    "claimIds": ["c-1"]
+  },
+  "devTrack": [
+    {
+      "id": "s-dev-1",
+      "title": "Create a Google Cloud project",
+      "detail": "Create a project in the Google Cloud console to manage your OAuth client and Marketplace listing.",
+      "actor": "developer",
+      "effortMinutes": 10,
+      "claimIds": ["c-10"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-2",
+      "title": "Configure OAuth consent screen and scopes",
+      "detail": "Set up your OAuth consent screen and declare the narrowest scopes required for your app.",
+      "actor": "developer",
+      "effortMinutes": 15,
+      "claimIds": ["c-11", "c-18"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-3",
+      "title": "Test authentication flow",
+      "detail": "Implement the OAuth 2.0 authorization flow and verify token refresh using long-lived refresh tokens.",
+      "actor": "developer",
+      "effortMinutes": 20,
+      "claimIds": ["c-1"],
+      "imageIds": []
+    }
+  ],
+  "productionTrack": [
+    {
+      "id": "s-prod-1",
+      "title": "Complete OAuth verification and security assessment",
+      "detail": "Submit your OAuth consent screen for verification if using sensitive or restricted scopes, and pass a security assessment if storing/transmitting restricted scope data.",
+      "actor": "developer",
+      "claimIds": ["c-2", "c-3", "c-4", "c-5", "c-6"],
+      "imageIds": []
+    },
+    {
+      "id": "s-prod-2",
+      "title": "Enable Google Workspace Marketplace SDK and configure store listing",
+      "detail": "Enable the Marketplace SDK, configure application visibility, and set up your store listing.",
+      "actor": "developer",
+      "effortMinutes": 30,
+      "claimIds": ["c-12", "c-13"],
+      "imageIds": []
+    },
+    {
+      "id": "s-prod-3",
+      "title": "Submit app for Google Marketplace review",
+      "detail": "Submit your application for review by Google before public listing on the Marketplace.",
+      "actor": "provider",
+      "claimIds": ["c-7", "c-8", "c-14"],
+      "imageIds": []
+    }
+  ],
+  "requirements": [
+    {
+      "id": "r-1",
+      "item": "Narrowest scope selection",
+      "requiredFor": "dev",
+      "claimIds": ["c-18"]
+    },
+    {
+      "id": "r-2",
+      "item": "OAuth verification for sensitive or public scopes",
+      "requiredFor": "production",
+      "claimIds": ["c-2", "c-3", "c-4"]
+    },
+    {
+      "id": "r-3",
+      "item": "Security assessment for restricted scopes",
+      "requiredFor": "production",
+      "claimIds": ["c-5"]
+    },
+    {
+      "id": "r-4",
+      "item": "Test account for Google review team",
+      "requiredFor": "production",
+      "claimIds": ["c-19"]
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "g-1",
+      "title": "HTTP 200 does not guarantee email delivery",
+      "detail": "Because of mail sending quota processing, an HTTP 200 response from the API does not guarantee that the email was successfully delivered.",
+      "claimIds": ["c-16"]
+    },
+    {
+      "id": "g-2",
+      "title": "Overly broad default scopes must be replaced",
+      "detail": "Default permissive scopes like mail.google.com must be explicitly replaced in the project manifest with limited scopes prior to publishing.",
+      "claimIds": ["c-17"]
+    },
+    {
+      "id": "g-3",
+      "title": "Per-user rate limits require exponential backoff",
+      "detail": "Exceeding rate limits returns error responses that must be handled with code optimization or exponential backoff retries.",
+      "claimIds": ["c-15"]
+    }
+  ],
+  "uncertainties": [
+    "OAuth authorize endpoint URL and token endpoint URL were not provided in the sources.",
+    "Whether business, publisher, or domain verification is mandatory for OAuth app registration could not be determined from the sources."
+  ],
+  "claims": [
+    {
+      "id": "c-1",
+      "text": "Access tokens can be refreshed using long-lived refresh tokens when expired.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "To fix this error, refresh the access token using the long-lived refresh token.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-2",
+      "text": "Sensitive scopes require review by Google.",
+      "evidence": "sourced",
+      "sourceId": "src-2",
+      "quote": "Sensitive scopes, indicated in the Google Cloud Console, require review by Google.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-3",
+      "text": "Public apps accessing user data must complete verification.",
+      "evidence": "sourced",
+      "sourceId": "src-2",
+      "quote": "Public applications using scopes that access user data must complete a verification process.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-4",
+      "text": "Using sensitive OAuth scopes may require completing Google's OAuth verification process.",
+      "evidence": "unverified",
+      "sourceId": "src-4",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-5",
+      "text": "Storing or transmitting restricted scope data requires a security assessment.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "If you store restricted scope data on servers (or transmit), then you must go through a security assessment.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-6",
+      "text": "Non-sensitive scopes only require basic OAuth App Verification.",
+      "evidence": "unverified",
+      "sourceId": "src-4",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-7",
+      "text": "App review typically takes several days.",
+      "evidence": "sourced",
+      "sourceId": "src-7",
+      "quote": "App review typically takes several days.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-8",
+      "text": "Public apps must be reviewed and approved by Google before listing on Marketplace.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "For public apps, your app is reviewed by Google. After Google approves your app, your app listing is available to everyone in the Marketplace.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-9",
+      "text": "Private apps are immediately available within the organization.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "For private apps, your app listing is immediately available to everyone in your Google Workspace organization.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-10",
+      "text": "Creating a Google Cloud project is required to configure and manage Marketplace listings.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-11",
+      "text": "Configuring OAuth consent screen is part of the application setup.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-12",
+      "text": "Enabling Google Workspace Marketplace SDK configures app visibility and settings.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-13",
+      "text": "Creating a store listing promotes the app to users.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-14",
+      "text": "Apps are submitted to Google to be published.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-15",
+      "text": "Rate limit issues can be resolved with exponential backoff retries or making fewer requests.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "To fix this error, try to optimize your application code to make fewer requests or use exponential backoff to retry the request.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-16",
+      "text": "A 200 response does not confirm that an email was successfully sent.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "You can't assume that a 200 response means the email was successfully sent.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-17",
+      "text": "Broad default scopes must be replaced with limited scopes for published add-ons.",
+      "evidence": "unverified",
+      "sourceId": "src-6",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-18",
+      "text": "Apps should choose the most narrowly focused scope possible.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "Generally, you should choose the most narrowly focused scope possible and avoid requesting scopes that your app doesn't require.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    },
+    {
+      "id": "c-19",
+      "text": "A test account must be provided to Google's review team if requested features require it.",
+      "evidence": "sourced",
+      "sourceId": "src-5",
+      "quote": "If the app interacts with features that are available to users or paid users, a test account on the developer's system is provided for Google's review team.",
+      "checkedAt": "2026-12-05T14:13:05.186Z"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-1",
+      "url": "https://developers.google.com/workspace/gmail/api/guides/handle-errors",
+      "title": "Resolve errors | Gmail | Google for Developers",
+      "kind": "official"
+    },
+    {
+      "id": "src-2",
+      "url": "https://developers.google.com/identity/protocols/oauth2/scopes",
+      "title": "OAuth 2.0 Scopes for Google APIs | Google for Developers",
+      "kind": "official"
+    },
+    {
+      "id": "src-3",
+      "url": "https://developers.google.com/workspace/gmail/api/guides/quotas",
+      "title": "Gmail API and MCP server quotas  |  Google for Developers",
+      "kind": "official"
+    },
+    {
+      "id": "src-4",
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "title": "Choose Gmail API scopes | Google for Developers",
+      "kind": "official"
+    },
+    {
+      "id": "src-5",
+      "url": "https://developers.google.com/workspace/marketplace/about-app-review.md.txt",
+      "title": "https://developers.google.com/workspace/marketplac...",
+      "kind": "official"
+    },
+    {
+      "id": "src-6",
+      "url": "https://developers.google.com/workspace/add-ons/concepts/workspace-scopes",
+      "title": "Scopes  |  Google Workspace add-ons  |  Google for Developers",
+      "kind": "official"
+    },
+    {
+      "id": "src-7",
+      "url": "https://developers.google.com/workspace/marketplace/about-app-review",
+      "title": "App review process and requirements for the Google Workspace Marketplace | Google for Developers",
+      "kind": "official"
+    },
+    {
+      "id": "src-8",
+      "url": "https://developers.google.com/workspace/marketplace/how-to-publish",
+      "title": "Publish apps to the Google Workspace Marketplace | Google for Developers",
+      "kind": "official"
+    }
+  ],
+  "images": [],
+  "composio": {
+    "slug": "gmail",
+    "authSchemes": ["OAUTH2"],
+    "managedAuth": true,
+    "tools": [
+      {
+        "slug": "GMAIL_ADD_LABEL_TO_EMAIL",
+        "name": "Modify email labels",
+        "description": "Adds and/or removes specified Gmail labels for a message; ensure message_id and all label_ids are valid (use 'listLabels' for custom label IDs).",
+        "scopes": ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.modify"],
+        "inputs": [
+          { "name": "message_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "add_label_ids", "type": "array", "required": false },
+          { "name": "remove_label_ids", "type": "array", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_BATCH_DELETE_MESSAGES",
+        "name": "Batch delete Gmail messages",
+        "description": "Permanently deletes multiple Gmail messages by ID, bypassing Trash. A successful request does not confirm individual messages existed or were deleted.",
+        "scopes": ["https://mail.google.com/"],
+        "inputs": [
+          { "name": "messageIds", "type": "array", "required": true },
+          { "name": "userId", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_BATCH_MODIFY_MESSAGES",
+        "name": "Batch modify Gmail messages",
+        "description": "Adds or removes labels on up to 1,000 Gmail messages in one request, supporting operations such as archiving and marking messages read or unread. A successful response confirms request acceptance, not individual message status.",
+        "scopes": ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.modify"],
+        "inputs": [
+          { "name": "messageIds", "type": "array", "required": true },
+          { "name": "userId", "type": "string", "required": false },
+          { "name": "addLabelIds", "type": "array", "required": false },
+          { "name": "removeLabelIds", "type": "array", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_CREATE_EMAIL_DRAFT",
+        "name": "Create email draft",
+        "description": "Creates a Gmail draft with optional recipients, subject, plain or HTML body, attachments, and threading. When a requested thread cannot be fetched, the draft is created without threading; a provided subject is used instead of the thread subject.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.compose",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/contacts",
+          "https://www.googleapis.com/auth/contacts.readonly"
+        ],
+        "inputs": [
+          { "name": "cc", "type": "array", "required": false },
+          { "name": "bcc", "type": "array", "required": false },
+          { "name": "body", "type": "string", "required": false },
+          { "name": "is_html", "type": "boolean", "required": false },
+          { "name": "subject", "type": "string", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "timezone", "type": "string", "required": false },
+          { "name": "thread_id", "type": "string", "required": false },
+          { "name": "attachment", "type": "any", "required": false },
+          { "name": "recipient_email", "type": "string", "required": false },
+          { "name": "extra_recipients", "type": "array", "required": false },
+          { "name": "include_signature", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_CREATE_FILTER",
+        "name": "Create Gmail filter",
+        "description": "Tool to create a new Gmail filter with specified criteria and actions. Use when the user wants to automatically organize incoming messages based on sender, subject, size, or other criteria. Note: you can only create a maximum of 1,000 filters per account.",
+        "scopes": ["https://www.googleapis.com/auth/gmail.settings.basic"],
+        "inputs": [
+          { "name": "action", "type": "object", "required": true },
+          { "name": "criteria", "type": "object", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_CREATE_LABEL",
+        "name": "Create label",
+        "description": "Creates a Gmail label and returns its label ID. For nested labels, it may create missing parent labels; on a name conflict it attempts to return the existing matching label.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.labels",
+          "https://www.googleapis.com/auth/gmail.modify"
+        ],
+        "inputs": [
+          { "name": "label_name", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "text_color", "type": "string", "required": false },
+          { "name": "background_color", "type": "string", "required": false },
+          { "name": "label_list_visibility", "type": "string", "required": false },
+          { "name": "message_list_visibility", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_DELETE_DRAFT",
+        "name": "Delete Draft",
+        "description": "Permanently deletes a specific Gmail draft using its ID with no recovery possible; verify the correct draft_id and obtain explicit user confirmation before calling. Ensure the draft exists and the user has necessary permissions for the given user_id.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.compose"
+        ],
+        "inputs": [
+          { "name": "draft_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_DELETE_FILTER",
+        "name": "Delete Gmail filter",
+        "description": "Tool to permanently delete a Gmail filter by its ID. Use when you need to remove an existing email filtering rule.",
+        "scopes": ["https://www.googleapis.com/auth/gmail.settings.basic"],
+        "inputs": [
+          { "name": "filter_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_DELETE_LABEL",
+        "name": "Delete label from account (permanent)",
+        "description": "Permanently DELETES a user-created Gmail label from the account (not from a message). WARNING: This action DELETES the label definition itself, removing it from all messages. System labels (INBOX, SENT, UNREAD, etc.) cannot be deleted. To add/remove labels from specific messages, use GMAIL_ADD_LABEL_TO_EMAIL action instead.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.labels"
+        ],
+        "inputs": [
+          { "name": "label_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_DELETE_MESSAGE",
+        "name": "Delete message",
+        "description": "Permanently deletes a specific email message by its ID from a Gmail mailbox; for user_id, use 'me' for the authenticated user or an email address to which the authenticated user has delegated access.",
+        "scopes": ["https://mail.google.com/"],
+        "inputs": [
+          { "name": "message_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_DELETE_THREAD",
+        "name": "Delete thread",
+        "description": "Tool to immediately and permanently delete a specified thread and all its messages. This operation cannot be undone. Use threads.trash instead for reversible deletion.",
+        "scopes": ["https://mail.google.com/"],
+        "inputs": [
+          { "name": "id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_FETCH_EMAILS",
+        "name": "Fetch emails",
+        "description": "Lists Gmail messages with query and label filtering, pagination, and optional message details. Individual detail fetches returning 404, 429, or 503 are skipped, so a page can contain fewer messages than the list result.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "query", "type": "string", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "verbose", "type": "boolean", "required": false },
+          { "name": "ids_only", "type": "boolean", "required": false },
+          { "name": "label_ids", "type": "array", "required": false },
+          { "name": "page_token", "type": "string", "required": false },
+          { "name": "max_results", "type": "integer", "required": false },
+          { "name": "include_payload", "type": "boolean", "required": false },
+          { "name": "include_spam_trash", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID",
+        "name": "Fetch message by message ID",
+        "description": "Fetches a Gmail message by its message ID in the requested format and returns formatted message details. Available fields depend on the format.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "message_id", "type": "string", "required": true },
+          { "name": "format", "type": "string", "required": false },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_FETCH_MESSAGE_BY_THREAD_ID",
+        "name": "Fetch Message by Thread ID",
+        "description": "Retrieves messages from an accessible Gmail thread by thread ID, returning thread details and a messages array. Message order is not guaranteed; use messageTimestamp to identify oldest or newest messages and labelIds to filter drafts.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "thread_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "page_token", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_FORWARD_MESSAGE",
+        "name": "Forward email message",
+        "description": "Forwards an existing Gmail message to specified recipients, with optional additional text. The tool copies original message parts into a new message, but may alter MIME structure and attachment metadata.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/gmail.compose",
+          "https://www.googleapis.com/auth/gmail.send"
+        ],
+        "inputs": [
+          { "name": "message_id", "type": "string", "required": true },
+          { "name": "recipients", "type": "array", "required": true },
+          { "name": "cc", "type": "array", "required": false },
+          { "name": "bcc", "type": "array", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "additional_text", "type": "string", "required": false },
+          { "name": "include_signature", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_GET_ATTACHMENT",
+        "name": "Get Gmail attachment",
+        "description": "Retrieves a Gmail message attachment by message and attachment IDs and returns a downloadable file using the supplied filename.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "file_name", "type": "string", "required": true },
+          { "name": "message_id", "type": "string", "required": true },
+          { "name": "attachment_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_GET_AUTO_FORWARDING",
+        "name": "Get Auto-Forwarding Settings",
+        "description": "Tool to get the auto-forwarding setting for the specified account. Use when you need to retrieve the current auto-forwarding configuration including enabled status, forwarding email address, and message disposition.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_GET_CONTACTS",
+        "name": "Get contacts",
+        "description": "Lists saved Google contacts with selectable fields and pagination, optionally including Other Contacts. Other Contacts are fetched on the first page; endpoint failures can result in partial results, and contact records may be sparse.",
+        "scopes": [
+          "https://www.googleapis.com/auth/contacts",
+          "https://www.googleapis.com/auth/contacts.readonly",
+          "https://www.googleapis.com/auth/contacts.other.readonly"
+        ],
+        "inputs": [
+          { "name": "page_token", "type": "string", "required": false },
+          { "name": "person_fields", "type": "string", "required": false },
+          { "name": "resource_name", "type": "string", "required": false },
+          { "name": "include_other_contacts", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_GET_DRAFT",
+        "name": "Get Draft",
+        "description": "Retrieves a single Gmail draft by its ID. Use this to fetch and inspect draft content before sending via GMAIL_SEND_DRAFT. The format parameter controls the level of detail returned.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.compose",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "draft_id", "type": "string", "required": true },
+          { "name": "format", "type": "string", "required": false },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_GET_FILTER",
+        "name": "Get Gmail filter",
+        "description": "Tool to retrieve a specific Gmail filter by its ID. Use when you need to inspect the criteria and actions of an existing filter.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_GET_LABEL",
+        "name": "Get label details",
+        "description": "Gets details for a specified Gmail label. Use this to retrieve label information including name, type, visibility settings, message/thread counts, and color.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.labels",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_GET_LANGUAGE_SETTINGS",
+        "name": "Get Language Settings",
+        "description": "Tool to retrieve the language settings for a Gmail user. Use when you need to determine the display language preference for the authenticated user or a specific Gmail account.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_GET_PEOPLE",
+        "name": "Get People",
+        "description": "Retrieves a person's details by resource name or lists the authenticated user's Other Contacts, using a field mask to select the information returned. Other Contacts can be paginated and queried using a sync token for changes since a previous sync.",
+        "scopes": [
+          "https://www.googleapis.com/auth/contacts",
+          "https://www.googleapis.com/auth/contacts.other.readonly",
+          "https://www.googleapis.com/auth/contacts.readonly",
+          "https://www.googleapis.com/auth/userinfo.profile"
+        ],
+        "inputs": [
+          { "name": "sources", "type": "array", "required": false },
+          { "name": "page_size", "type": "integer", "required": false },
+          { "name": "page_token", "type": "string", "required": false },
+          { "name": "sync_token", "type": "string", "required": false },
+          { "name": "person_fields", "type": "string", "required": false },
+          { "name": "resource_name", "type": "string", "required": false },
+          { "name": "other_contacts", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_GET_PROFILE",
+        "name": "Get Profile",
+        "description": "Retrieves Gmail profile information (email address, aggregate messagesTotal/threadsTotal, historyId) for a user. messagesTotal counts individual emails; threadsTotal counts conversations; neither is per-label — use GMAIL_FETCH_EMAILS with label filters for label-specific counts. The returned historyId seeds incremental sync via GMAIL_LIST_HISTORY; if historyIdTooOld is returned, rescan with GMAIL…",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.compose",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_GET_VACATION_SETTINGS",
+        "name": "Get Vacation Settings",
+        "description": "Tool to retrieve vacation responder settings for a Gmail user. Use when you need to check if out-of-office auto-replies are configured and view their content.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://mail.google.com/"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_IMPORT_MESSAGE",
+        "name": "Import message",
+        "description": "Tool to import a message into the user's mailbox with standard email delivery scanning and classification. Use when you need to add an existing email to a Gmail account without sending it through SMTP. This method doesn't perform SPF checks, so it might not work for some spam messages.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.insert",
+          "https://www.googleapis.com/auth/gmail.modify"
+        ],
+        "inputs": [
+          { "name": "raw", "type": "string", "required": true },
+          { "name": "deleted", "type": "boolean", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "never_mark_spam", "type": "boolean", "required": false },
+          { "name": "internal_date_source", "type": "string", "required": false },
+          { "name": "process_for_calendar", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_INSERT_MESSAGE",
+        "name": "Insert message into mailbox",
+        "description": "Tool to insert a message into the user's mailbox similar to IMAP APPEND. Use when you need to add an email directly to a mailbox bypassing most scanning and classification. This does not send a message.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.insert",
+          "https://www.googleapis.com/auth/gmail.modify"
+        ],
+        "inputs": [
+          { "name": "raw", "type": "string", "required": true },
+          { "name": "deleted", "type": "boolean", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "internalDateSource", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_LIST_CSE_IDENTITIES",
+        "name": "List CSE identities",
+        "description": "Lists a page of client-side encrypted identities and their key-pair associations. A response indicating that CSE is not enabled is returned as an empty list.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/gmail.settings.sharing"
+        ],
+        "inputs": [
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "page_size", "type": "integer", "required": false },
+          { "name": "page_token", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_LIST_CSE_KEYPAIRS",
+        "name": "List CSE key pairs",
+        "description": "Lists a page of client-side encryption key pairs, including public keys and enablement states. A response indicating that CSE is not enabled is returned as an empty list.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/gmail.settings.sharing"
+        ],
+        "inputs": [
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "page_size", "type": "integer", "required": false },
+          { "name": "page_token", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_LIST_DRAFTS",
+        "name": "List Drafts",
+        "description": "Retrieves a paginated list of email drafts from a user's Gmail account. Use verbose=true to get full draft details including subject, body, sender, and timestamp. Draft ordering is non-guaranteed; iterate using page_token until it is absent to retrieve all drafts. Newly created drafts may not appear immediately. Rapid calls may trigger 403 userRateLimitExceeded or 429 errors; apply exponential ba…",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.compose",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "verbose", "type": "boolean", "required": false },
+          { "name": "page_token", "type": "string", "required": false },
+          { "name": "max_results", "type": "integer", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_LIST_FILTERS",
+        "name": "List Gmail filters",
+        "description": "Tool to list all Gmail filters (rules) in the mailbox. Use for security audits to detect malicious filter rules or before creating new filters to avoid duplicates.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/gmail.settings.basic"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_LIST_FORWARDING_ADDRESSES",
+        "name": "List forwarding addresses",
+        "description": "Tool to list all forwarding addresses for the specified Gmail account. Use when you need to retrieve the email addresses that are allowed to be used for forwarding messages.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/gmail.settings.basic"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_LIST_HISTORY",
+        "name": "List Gmail history",
+        "description": "Lists Gmail mailbox change history since a known history ID for incremental sync, with optional label and history-type filters and pagination. An empty history list means no records matched the request, not necessarily that no mailbox changes occurred.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "start_history_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "label_id", "type": "string", "required": false },
+          { "name": "page_token", "type": "string", "required": false },
+          { "name": "max_results", "type": "integer", "required": false },
+          { "name": "history_types", "type": "array", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_LIST_LABELS",
+        "name": "List Gmail labels",
+        "description": "Retrieves all system and user-created labels for a Gmail account in a single unpaginated response. Primary use: obtain internal label IDs (e.g., 'Label_123') required by other Gmail tools — display names cannot be used as label identifiers and cause silent failures or errors. System labels (INBOX, UNREAD, SPAM, TRASH, etc.) are case-sensitive and must be used exactly as returned; INBOX, SPAM, and…",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.labels",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "include_details", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_LIST_SEND_AS",
+        "name": "List send-as aliases",
+        "description": "Lists the send-as aliases for a Gmail account, including the primary address and custom 'from' aliases. Use when you need to retrieve available sending addresses for composing emails.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_LIST_SMIME_INFO",
+        "name": "List S/MIME configs",
+        "description": "Lists S/MIME certificate configurations for a specified Gmail send-as alias. If Gmail reports that the feature is not enabled, returns an empty list with S/MIME marked disabled.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://www.googleapis.com/auth/gmail.settings.sharing"
+        ],
+        "inputs": [
+          { "name": "send_as_email", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_LIST_THREADS",
+        "name": "List threads",
+        "description": "Retrieves a list of email threads from a Gmail account, identified by user_id (email address or 'me'), supporting filtering and pagination. Spam and trash are excluded by default unless explicitly targeted via label:spam or label:trash in the query.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "query", "type": "string", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "verbose", "type": "boolean", "required": false },
+          { "name": "page_token", "type": "string", "required": false },
+          { "name": "max_results", "type": "integer", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_MODIFY_THREAD_LABELS",
+        "name": "Modify thread labels",
+        "description": "Adds or removes specified existing label IDs from a Gmail thread, affecting all its messages; ensure the thread ID is valid. To modify a single message only, use a message-level tool instead.",
+        "scopes": ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.modify"],
+        "inputs": [
+          { "name": "thread_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "add_label_ids", "type": "array", "required": false },
+          { "name": "remove_label_ids", "type": "array", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_MOVE_THREAD_TO_TRASH",
+        "name": "Trash thread",
+        "description": "Moves the specified thread to the trash. Any messages that belong to the thread are also moved to the trash.",
+        "scopes": ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.modify"],
+        "inputs": [
+          { "name": "thread_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_MOVE_TO_TRASH",
+        "name": "Move to Trash",
+        "description": "Moves an existing, non-deleted email message to the trash for the specified user. Trashed messages are recoverable and still count toward storage quota until purged. Prefer this over GMAIL_BATCH_DELETE_MESSAGES when recovery may be needed. For bulk operations, use GMAIL_BATCH_MODIFY_MESSAGES or GMAIL_BATCH_DELETE_MESSAGES instead of repeated calls to this tool.",
+        "scopes": ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.modify"],
+        "inputs": [
+          { "name": "message_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_PATCH_LABEL",
+        "name": "Patch Label",
+        "description": "Patches the specified user-created label. System labels (e.g., INBOX, SENT, SPAM) cannot be modified and will be rejected.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.labels"
+        ],
+        "inputs": [
+          { "name": "id", "type": "string", "required": true },
+          { "name": "userId", "type": "string", "required": true },
+          { "name": "name", "type": "string", "required": false },
+          { "name": "color", "type": "object", "required": false },
+          { "name": "labelListVisibility", "type": "string", "required": false },
+          { "name": "messageListVisibility", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_PATCH_SEND_AS",
+        "name": "Patch send-as alias",
+        "description": "Patches a Gmail send-as alias, including its display name, reply-to address, signature, default status, or SMTP configuration. This tool declares support for service-account OAuth, not standard OAuth.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://www.googleapis.com/auth/gmail.settings.sharing"
+        ],
+        "inputs": [
+          { "name": "send_as_email", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "smtp_msa", "type": "object", "required": false },
+          { "name": "signature", "type": "string", "required": false },
+          { "name": "is_default", "type": "boolean", "required": false },
+          { "name": "display_name", "type": "string", "required": false },
+          { "name": "treat_as_alias", "type": "boolean", "required": false },
+          { "name": "reply_to_address", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_REPLY_TO_THREAD",
+        "name": "Reply to email thread",
+        "description": "Sends a reply to a Gmail thread using a Re: subject and quoting the latest delivered message. Draft messages are ignored because their Message-IDs have not reached recipients. Requires a thread ID and at least one recipient, and supports optional file attachments.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.compose",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.send",
+          "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/contacts",
+          "https://www.googleapis.com/auth/contacts.other.readonly",
+          "https://www.googleapis.com/auth/contacts.readonly"
+        ],
+        "inputs": [
+          { "name": "thread_id", "type": "string", "required": true },
+          { "name": "cc", "type": "array", "required": false },
+          { "name": "bcc", "type": "array", "required": false },
+          { "name": "is_html", "type": "boolean", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "timezone", "type": "string", "required": false },
+          { "name": "attachment", "type": "any", "required": false },
+          { "name": "message_body", "type": "string", "required": false },
+          { "name": "recipient_email", "type": "string", "required": false },
+          { "name": "extra_recipients", "type": "array", "required": false },
+          { "name": "include_signature", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_SEARCH_PEOPLE",
+        "name": "Search People",
+        "description": "Searches saved contacts and optionally Other Contacts by query, returning matching person records. When both sources are requested, results may be partial if one search fails.",
+        "scopes": [
+          "https://www.googleapis.com/auth/contacts",
+          "https://www.googleapis.com/auth/contacts.readonly",
+          "https://www.googleapis.com/auth/contacts.other.readonly"
+        ],
+        "inputs": [
+          { "name": "query", "type": "string", "required": true },
+          { "name": "page_size", "type": "integer", "required": false },
+          { "name": "person_fields", "type": "string", "required": false },
+          { "name": "other_contacts", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_SEND_DRAFT",
+        "name": "Send Draft",
+        "description": "Sends an existing Gmail draft immediately to the recipients already in its To, Cc, and Bcc headers. The draft's recipients and content cannot be changed by this action; confirm them before sending.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.compose",
+          "https://www.googleapis.com/auth/gmail.modify"
+        ],
+        "inputs": [
+          { "name": "draft_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_SEND_EMAIL",
+        "name": "Send Email",
+        "description": "Sends an email immediately through Gmail to specified To, Cc, or Bcc recipients, with a subject or body and optional attachments. Supports plain text or HTML and may append the configured Gmail signature; attachments are limited to 20 MiB in total before encoding.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.compose",
+          "https://www.googleapis.com/auth/gmail.send"
+        ],
+        "inputs": [
+          { "name": "cc", "type": "array", "required": false },
+          { "name": "bcc", "type": "array", "required": false },
+          { "name": "body", "type": "string", "required": false },
+          { "name": "is_html", "type": "boolean", "required": false },
+          { "name": "subject", "type": "string", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "attachment", "type": "any", "required": false },
+          { "name": "from_email", "type": "string", "required": false },
+          { "name": "recipient_email", "type": "string", "required": false },
+          { "name": "extra_recipients", "type": "array", "required": false },
+          { "name": "include_signature", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_SETTINGS_GET_IMAP",
+        "name": "Get IMAP Settings",
+        "description": "Retrieves the IMAP settings for a Gmail user account, including whether IMAP is enabled, auto-expunge behavior, expunge behavior, and maximum folder size.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_SETTINGS_GET_POP",
+        "name": "Get POP settings",
+        "description": "Tool to retrieve POP settings for a Gmail account. Use when you need to check the current POP configuration including access window and message disposition.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_SETTINGS_SEND_AS_GET",
+        "name": "Get send-as alias",
+        "description": "Tool to retrieve a specific send-as alias configuration for a Gmail user. Use when you need to get details about a send-as email address including display name, signature, SMTP settings, and verification status. Fails with HTTP 404 if the specified address is not a member of the send-as collection.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [
+          { "name": "send_as_email", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_STOP_WATCH",
+        "name": "Stop watch notifications",
+        "description": "Tool to stop receiving push notifications for a Gmail mailbox. Use when you need to disable watch notifications previously set up via the watch endpoint.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.readonly"
+        ],
+        "inputs": [{ "name": "user_id", "type": "string", "required": false }]
+      },
+      {
+        "slug": "GMAIL_UNTRASH_MESSAGE",
+        "name": "Untrash Message",
+        "description": "Tool to remove a message from trash in Gmail. Use when you need to restore a previously trashed email message.",
+        "scopes": ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.modify"],
+        "inputs": [
+          { "name": "message_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UNTRASH_THREAD",
+        "name": "Untrash thread",
+        "description": "Tool to remove a thread from trash in Gmail. Use when you need to restore a deleted thread and its messages.",
+        "scopes": ["https://mail.google.com/", "https://www.googleapis.com/auth/gmail.modify"],
+        "inputs": [
+          { "name": "thread_id", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UPDATE_CONTACT",
+        "name": "Update Google Contact",
+        "description": "Replace selected fields on an existing saved Google contact.",
+        "scopes": ["https://www.googleapis.com/auth/contacts"],
+        "inputs": [
+          { "name": "person", "type": "object", "required": true },
+          { "name": "resource_name", "type": "string", "required": true },
+          { "name": "update_person_fields", "type": "string", "required": true },
+          { "name": "sources", "type": "array", "required": false },
+          { "name": "person_fields", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UPDATE_DRAFT",
+        "name": "Update draft",
+        "description": "Updates a Gmail draft by ID by replacing its message. The tool reads the existing draft to preserve omitted recipients, subject, body, sender, and attachments. Supplying attachment replaces the existing attachments.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.compose"
+        ],
+        "inputs": [
+          { "name": "draft_id", "type": "string", "required": true },
+          { "name": "cc", "type": "array", "required": false },
+          { "name": "bcc", "type": "array", "required": false },
+          { "name": "body", "type": "string", "required": false },
+          { "name": "is_html", "type": "boolean", "required": false },
+          { "name": "subject", "type": "string", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "thread_id", "type": "string", "required": false },
+          { "name": "attachment", "type": "any", "required": false },
+          { "name": "recipient_email", "type": "string", "required": false },
+          { "name": "extra_recipients", "type": "array", "required": false },
+          { "name": "include_signature", "type": "boolean", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UPDATE_IMAP_SETTINGS",
+        "name": "Update IMAP settings",
+        "description": "Tool to update IMAP settings for a Gmail account. Use when you need to modify IMAP configuration such as enabling/disabling IMAP, setting auto-expunge behavior, or configuring folder size limits.",
+        "scopes": ["https://www.googleapis.com/auth/gmail.settings.basic"],
+        "inputs": [
+          { "name": "enabled", "type": "boolean", "required": false },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "autoExpunge", "type": "boolean", "required": false },
+          { "name": "maxFolderSize", "type": "integer", "required": false },
+          { "name": "expungeBehavior", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UPDATE_LABEL",
+        "name": "Update Label",
+        "description": "Updates an existing Gmail label's name, visibility settings, or color to help organize the mailbox. Color is available for user labels and requires both a background and text color from Gmail's supported palette.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/gmail.labels"
+        ],
+        "inputs": [
+          { "name": "id", "type": "string", "required": true },
+          { "name": "name", "type": "string", "required": false },
+          { "name": "color", "type": "object", "required": false },
+          { "name": "userId", "type": "string", "required": false },
+          { "name": "labelListVisibility", "type": "string", "required": false },
+          { "name": "messageListVisibility", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UPDATE_LANGUAGE_SETTINGS",
+        "name": "Update Language Settings",
+        "description": "Tool to update the language settings for a Gmail user. Use when you need to change the display language preference for the authenticated user or a specific Gmail account. The returned displayLanguage may differ from the requested value if Gmail selects a close variant.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.settings.basic"
+        ],
+        "inputs": [
+          { "name": "display_language", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UPDATE_POP_SETTINGS",
+        "name": "Update POP settings",
+        "description": "Tool to update POP settings for a Gmail account. Use when you need to configure POP access window or message disposition behavior.",
+        "scopes": [
+          "https://mail.google.com/",
+          "https://www.googleapis.com/auth/gmail.settings.basic"
+        ],
+        "inputs": [
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "disposition", "type": "string", "required": false },
+          { "name": "access_window", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UPDATE_SEND_AS",
+        "name": "Update send-as alias",
+        "description": "Updates a Gmail send-as alias, including its display name, signature, reply-to address, or SMTP settings; Gmail sanitizes HTML signatures before saving. The tool declares support for service-account OAuth, not standard OAuth; non-primary addresses require domain-wide delegation.",
+        "scopes": [
+          "https://www.googleapis.com/auth/gmail.settings.basic",
+          "https://www.googleapis.com/auth/gmail.settings.sharing"
+        ],
+        "inputs": [
+          { "name": "send_as_email", "type": "string", "required": true },
+          { "name": "user_id", "type": "string", "required": false },
+          { "name": "smtp_msa", "type": "object", "required": false },
+          { "name": "signature", "type": "string", "required": false },
+          { "name": "is_default", "type": "boolean", "required": false },
+          { "name": "display_name", "type": "string", "required": false },
+          { "name": "treat_as_alias", "type": "boolean", "required": false },
+          { "name": "reply_to_address", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_UPDATE_VACATION_SETTINGS",
+        "name": "Update Vacation Settings",
+        "description": "Tool to update vacation responder settings for a Gmail user. Use when you need to configure out-of-office auto-replies.",
+        "scopes": ["https://www.googleapis.com/auth/gmail.settings.basic"],
+        "inputs": [
+          { "name": "userId", "type": "string", "required": false },
+          { "name": "endTime", "type": "string", "required": false },
+          { "name": "startTime", "type": "string", "required": false },
+          { "name": "enableAutoReply", "type": "boolean", "required": false },
+          { "name": "responseSubject", "type": "string", "required": false },
+          { "name": "responseBodyHtml", "type": "string", "required": false },
+          { "name": "restrictToDomain", "type": "boolean", "required": false },
+          { "name": "restrictToContacts", "type": "boolean", "required": false },
+          { "name": "responseBodyPlainText", "type": "string", "required": false }
+        ]
+      },
+      {
+        "slug": "GMAIL_WHO_AM_I",
+        "name": "Who Am I",
+        "description": "Return the identity (email, name) of the connected Gmail account.",
+        "scopes": [],
+        "inputs": []
+      }
+    ],
+    "checkedAt": "2026-12-05T14:13:05.185Z"
+  },
+  "probes": [
+    {
+      "id": "p-docs-4",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/marketplace/about-app-review.md.txt",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:13:03.345Z"
+    },
+    {
+      "id": "p-docs-3",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:13:03.787Z"
+    },
+    {
+      "id": "p-docs-5",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/add-ons/concepts/workspace-scopes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:13:03.933Z"
+    },
+    {
+      "id": "p-docs-2",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/identity/protocols/oauth2/scopes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:13:04.345Z"
+    },
+    {
+      "id": "p-docs-6",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/marketplace/about-app-review",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:13:04.797Z"
+    },
+    {
+      "id": "p-docs-1",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/gmail/api/guides/handle-errors",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:13:04.833Z"
+    },
+    {
+      "id": "p-docs-7",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/marketplace/how-to-publish",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:13:05.073Z"
+    },
+    {
+      "id": "p-composio",
+      "name": "composio_managed",
+      "target": "https://backend.composio.dev/api/v3.1/toolkits/gmail",
+      "ok": true,
+      "observation": "Composio manages auth for gmail (OAUTH2), 61 tools",
+      "ranAt": "2026-12-05T14:13:05.185Z"
+    }
+  ],
+  "meta": {
+    "mode": "curated",
+    "generatedAt": "2026-12-05T14:13:05.190Z",
+    "model": "gemini:gemini-3.5-flash",
+    "humanVerified": false
+  }
+}

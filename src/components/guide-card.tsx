@@ -1,13 +1,14 @@
 import Link from "next/link";
+import { formatDuration } from "@/lib/format";
 import type { GuideSummaryView } from "@/lib/guide-summary";
 import { DifficultyBadge } from "./guide-badges";
-import { Badge } from "./badge";
+import { EvidenceBar } from "./evidence-summary";
 
 export function GuideCard({ guide }: { guide: GuideSummaryView }) {
   return (
-    <li className="relative rounded-lg border border-zinc-200 bg-white p-4 shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-zinc-900 hover:border-zinc-400">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-zinc-900">
+    <li className="group relative rounded-2xl border border-zinc-200 bg-white p-5 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-zinc-900 hover:border-zinc-300 hover:shadow-lg hover:shadow-zinc-900/5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold text-zinc-950">
           <Link
             href={`/apps/${guide.slug}`}
             className="after:absolute after:inset-0 focus-visible:outline-none"
@@ -17,10 +18,18 @@ export function GuideCard({ guide }: { guide: GuideSummaryView }) {
         </h3>
         <DifficultyBadge difficulty={guide.difficulty} label={guide.difficultyLabel} />
       </div>
-      <p className="mt-2 line-clamp-3 text-sm text-zinc-700">{guide.verdict}</p>
-      <div className="mt-3 flex gap-2">
-        <Badge>{guide.mode === "curated" ? "Curated" : "Generated"}</Badge>
-        {guide.humanVerified ? <Badge tone="good">Human verified</Badge> : null}
+      <dl className="mt-4 flex gap-6 text-sm">
+        <div>
+          <dt className="text-xs text-zinc-500">Dev</dt>
+          <dd className="font-medium text-zinc-900">{formatDuration(guide.devTime)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-zinc-500">Production</dt>
+          <dd className="font-medium text-zinc-900">{formatDuration(guide.productionTime)}</dd>
+        </div>
+      </dl>
+      <div className="mt-4">
+        <EvidenceBar counts={guide.evidence} />
       </div>
     </li>
   );

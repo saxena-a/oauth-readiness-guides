@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Generating guide" };
 
 export default function GeneratePage({ searchParams }: PageProps<"/generate">) {
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-xl space-y-6 pt-6">
       <Suspense fallback={<EmptyNote>Starting…</EmptyNote>}>
         <Generation searchParams={searchParams} />
       </Suspense>
@@ -34,7 +34,7 @@ async function Generation({ searchParams }: Pick<PageProps<"/generate">, "search
   }
   return (
     <>
-      <h1 className="text-2xl font-semibold break-words">Guide for {value}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight break-words">{value}</h1>
       <GenerationView key={value} input={value} />
     </>
   );

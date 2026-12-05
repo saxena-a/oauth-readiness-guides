@@ -44,3 +44,17 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
 export function formatTimestamp(iso: string): string {
   return `${DATE_FORMAT.format(new Date(iso))} UTC`;
 }
+
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+
+export function formatDate(iso: string): string {
+  return DAY_FORMAT.format(new Date(iso));
+}
+
+export function displayHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}

@@ -1,0 +1,347 @@
+{
+  "version": 1,
+  "app": {
+    "name": "Notion",
+    "slug": "notion",
+    "website": "https://notion.com",
+    "developerDocsUrl": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview"
+  },
+  "summary": {
+    "verdict": "Setting up a Notion OAuth integration for initial testing takes around 15 to 30 minutes. Moving to production as a public integration can be done self-serve, though review requirements and approval timelines are not specified in the documentation.",
+    "difficulty": 1,
+    "difficultyLabel": "Instant",
+    "difficultyReasons": [],
+    "devTime": { "min": 15, "max": 30, "unit": "minutes", "basis": "estimate" },
+    "productionTime": { "min": 5, "max": 60, "unit": "minutes", "basis": "estimate" },
+    "reviewRequired": null,
+    "composioManaged": null
+  },
+  "oauth": {
+    "pkce": null,
+    "refreshTokens": null,
+    "scopesDocUrl": "https://developers.notion.com/reference/admin/scopes",
+    "redirectUriRules": "Must match the redirection URI used in the authorization request.",
+    "claimIds": ["c-12", "c-13"]
+  },
+  "devTrack": [
+    {
+      "id": "s-dev-1",
+      "title": "Create a new integration in Developer portal",
+      "detail": "Navigate to Developer connections in the Developer portal and select New connection.",
+      "actor": "developer",
+      "effortMinutes": 5,
+      "claimIds": ["c-1"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-2",
+      "title": "Configure authentication method and redirect URIs",
+      "detail": "Set Authentication method to OAuth and add your application's authorized redirect URIs.",
+      "actor": "developer",
+      "effortMinutes": 5,
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "claimIds": ["c-2"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-3",
+      "title": "Select installation scope and development workspace",
+      "detail": "In Installable in, choose specific workspaces for testing. Note that the active workspace becomes the integration's development workspace.",
+      "actor": "developer",
+      "effortMinutes": 5,
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "claimIds": ["c-3", "c-4"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-4",
+      "title": "Select capabilities and copy credentials",
+      "detail": "Select required capabilities on the Configuration tab, then copy the OAuth client ID and OAuth client secret.",
+      "actor": "developer",
+      "effortMinutes": 5,
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "claimIds": ["c-5"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-5",
+      "title": "Authorize and exchange code for access token",
+      "detail": "Direct users to the authorization URL from the Configuration tab. The user selects pages, approves, and Notion redirects back with a code to exchange for an access token.",
+      "actor": "agent",
+      "effortMinutes": 5,
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "claimIds": ["c-6", "c-7", "c-8"],
+      "imageIds": []
+    }
+  ],
+  "productionTrack": [
+    {
+      "id": "s-prod-1",
+      "title": "Create a public integration for multi-workspace access",
+      "detail": "To allow any workspace to install the integration, create a public integration. Note that installation scope cannot be changed after creation.",
+      "actor": "developer",
+      "effortMinutes": 10,
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "claimIds": ["c-9", "c-10"],
+      "imageIds": []
+    }
+  ],
+  "requirements": [
+    {
+      "id": "r-1",
+      "item": "Notion workspace and developer account",
+      "requiredFor": "dev",
+      "claimIds": ["c-1", "c-4"]
+    },
+    { "id": "r-2", "item": "Authorized redirect URIs", "requiredFor": "dev", "claimIds": ["c-2"] },
+    {
+      "id": "r-3",
+      "item": "Configured connection capabilities",
+      "requiredFor": "dev",
+      "claimIds": ["c-5"]
+    },
+    {
+      "id": "r-4",
+      "item": "Public integration setup for multi-workspace availability",
+      "requiredFor": "production",
+      "claimIds": ["c-9"]
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "g-1",
+      "title": "Installation scope is permanent",
+      "detail": "Installation scope cannot be changed after creation. If you need to expand from specific workspaces to all workspaces, you must create a new public integration.",
+      "claimIds": ["c-10"]
+    },
+    {
+      "id": "g-2",
+      "title": "Per-user authorization required",
+      "detail": "If multiple members in a workspace want to use the same OAuth integration, each user must complete the authorization flow individually.",
+      "claimIds": ["c-11"]
+    },
+    {
+      "id": "g-3",
+      "title": "Redirect URI mismatch error",
+      "detail": "Code exchange returns an invalid_grant error if the redirect URI does not match the redirection URI used in the authorization request.",
+      "claimIds": ["c-13"]
+    },
+    {
+      "id": "g-4",
+      "title": "Rate limit handling",
+      "detail": "Requests exceeding rate limits return a rate_limited error code with HTTP status 429 and include a Retry-After header.",
+      "claimIds": ["c-14"]
+    }
+  ],
+  "uncertainties": [
+    "The sources do not specify whether production review or approval by Notion is required for public integrations.",
+    "The sources do not state whether business verification or security assessments are required.",
+    "The explicit Notion authorization URL and token exchange URL are not provided in the documentation sources.",
+    "The access token lifetime and refresh token mechanisms for Notion OAuth integrations are not specified in the sources."
+  ],
+  "claims": [
+    {
+      "id": "c-1",
+      "text": "Creating an integration begins by navigating to Developer connections in the Developer portal and selecting New connection.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-2",
+      "text": "Developers select OAuth as the authentication method and specify redirect URIs during connection setup.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-3",
+      "text": "Selecting specific workspaces limits installation to only those workspaces.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-4",
+      "text": "The active workspace at creation becomes the integration's development workspace.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-5",
+      "text": "Developers select required capabilities and retrieve their OAuth client ID and client secret from the Configuration tab.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-6",
+      "text": "Users start authorization by visiting the authorization URL found in the Configuration tab.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-7",
+      "text": "Users select specific workspace pages to grant the connection access to via a page picker.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "The user selects which pages to grant the connection access to using the page picker.",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-8",
+      "text": "After approval, Notion redirects with a temporary code that your connection exchanges for an access token.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "Your connection exchanges the code for an access token, which is used for all subsequent API requests on behalf of that user.",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-9",
+      "text": "To make an app available to any workspace, developers must create a public integration.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-10",
+      "text": "Installation scope cannot be changed after creation, requiring a new integration if access scope changes.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "Installation scope cannot be changed after creation. If you later need to make the app available to any workspace, create a new integration.",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-11",
+      "text": "Each member in a workspace must individually complete authorization to use the same OAuth integration.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "If multiple members in a workspace want to use the same OAuth integration, each user needs to complete the authorization flow individually.",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-12",
+      "text": "User and permission-group scopes are restricted to eligible Enterprise organizations.",
+      "evidence": "unverified",
+      "sourceId": "src-5",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-13",
+      "text": "Token exchange fails if the authorization code does not match the redirection URI used in authorization.",
+      "evidence": "sourced",
+      "sourceId": "src-6",
+      "quote": "does not match the redirection URI used in the authorization request",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    },
+    {
+      "id": "c-14",
+      "text": "Exceeding rate limits returns a rate_limited error code and HTTP 429 status.",
+      "evidence": "unverified",
+      "sourceId": "src-1",
+      "checkedAt": "2026-12-05T14:08:18.962Z"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-1",
+      "url": "https://developers.notion.com/reference/request-limits",
+      "title": "Request limits - Notion Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-2",
+      "url": "https://developers.notion.com/page/frequently-asked-questions",
+      "title": "Frequently asked questions - Notion Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-3",
+      "url": "https://developers.notion.com/workers/reference/limits",
+      "title": "Limits - Notion Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-4",
+      "url": "https://developers.notion.com/workers/guides/oauth",
+      "title": "OAuth - Notion Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-5",
+      "url": "https://developers.notion.com/reference/admin/scopes",
+      "title": "Scopes - Notion Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-6",
+      "url": "https://developers.notion.com/reference/status-codes",
+      "title": "Status codes - Notion Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-7",
+      "url": "https://developers.notion.com/guides/mcp/rate-limits",
+      "title": "Notion MCP rate limits and retries",
+      "kind": "official"
+    },
+    {
+      "id": "src-8",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "title": "Create a Notion OAuth integration for selected workspaces",
+      "kind": "official"
+    }
+  ],
+  "images": [],
+  "composio": null,
+  "probes": [
+    {
+      "id": "p-composio",
+      "name": "composio_managed",
+      "target": "https://backend.composio.dev/api/v3.1/toolkits/notion",
+      "ok": true,
+      "observation": "Composio's \"notion\" toolkit is for notion.so, not this app",
+      "ranAt": "2026-12-05T14:08:18.486Z"
+    },
+    {
+      "id": "p-docs-2",
+      "name": "docs_reachable",
+      "target": "https://developers.notion.com/reference/admin/scopes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:08:18.914Z"
+    },
+    {
+      "id": "p-docs-4",
+      "name": "docs_reachable",
+      "target": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:08:18.916Z"
+    },
+    {
+      "id": "p-docs-3",
+      "name": "docs_reachable",
+      "target": "https://developers.notion.com/reference/status-codes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:08:18.917Z"
+    },
+    {
+      "id": "p-docs-1",
+      "name": "docs_reachable",
+      "target": "https://developers.notion.com/reference/request-limits",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T14:08:18.960Z"
+    }
+  ],
+  "meta": {
+    "mode": "curated",
+    "generatedAt": "2026-12-05T14:08:18.964Z",
+    "model": "gemini:gemini-3.5-flash",
+    "humanVerified": false
+  }
+}

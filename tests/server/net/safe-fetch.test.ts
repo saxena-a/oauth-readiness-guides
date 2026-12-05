@@ -2,7 +2,7 @@ import type { LookupAddress } from "node:dns";
 import { ReadableStream } from "node:stream/web";
 import { Agent, Headers, Response, type RequestInit } from "undici";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SAFE_FETCH_LIMITS, safeFetch } from "@/server/net/safe-fetch";
+import { SAFE_FETCH_LIMITS, safeFetch, safeFetchImage } from "@/server/net/safe-fetch";
 
 type Route = (init: RequestInit) => Response | Promise<Response>;
 
@@ -436,6 +436,70 @@ describe("safeFetch failures", () => {
     expect(await safeFetch("https://docs.example.com/unrouted")).toEqual({
       ok: false,
       error: "network_error",
+    });
+  });
+});
+
+describe("safeFetchImage", () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+
+  function image(contentType: string, body: Uint8Array | string = PNG): Route {
+    return () => new Response(body, { headers: { "content-type": contentType } });
+  }
+
+  it("returns the bytes of a raster image", async () => {
+    route("https://docs.example.com/shot.png", image("image/png"));
+
+    const result = await safeFetchImage("https://docs.example.com/shot.png");
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        url: "https://docs.example.com/shot.png",
+        status: 200,
+        contentType: "image/png",
+        bytes: PNG,
+      },
+    });
+    expect(network.requests[0]?.init.headers).toMatchObject({
+      accept: expect.stringMatching(/^image\//),
+    });
+  });
+
+  it.each(["image/svg+xml", "text/html", "application/octet-stream"])(
+    "rejects %s, including SVG which can carry script",
+    async (contentType) => {
+      route("https://docs.example.com/shot", image(contentType, "<svg onload=alert(1)>"));
+
+      expect(await safeFetchImage("https://docs.example.com/shot")).toEqual({
+        ok: false,
+        error: "unsupported_content_type",
+      });
+    },
+  );
+
+  it("keeps the address and redirect guards", async () => {
+    dnsRecord("internal.example.com", "10.0.0.5");
+    route("https://docs.example.com/shot.png", redirect("https://internal.example.com/shot.png"));
+
+    expect(await safeFetchImage("https://docs.example.com/shot.png")).toEqual({
+      ok: false,
+      error: "blocked_address",
+    });
+  });
+
+  it("keeps the size cap", async () => {
+    route(
+      "https://docs.example.com/big.png",
+      () =>
+        new Response(streamOf(SAFE_FETCH_LIMITS.maxBytes + 1), {
+          headers: { "content-type": "image/png" },
+        }),
+    );
+
+    expect(await safeFetchImage("https://docs.example.com/big.png")).toEqual({
+      ok: false,
+      error: "too_large",
     });
   });
 });

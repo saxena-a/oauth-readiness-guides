@@ -15,7 +15,10 @@ import { extraction, SOURCES } from "./fixtures";
 
 vi.mock("@/server/env", () => ({ getEnv: () => ({ COMPOSIO_API_KEY: undefined }) }));
 vi.mock("@/server/search/tavily", () => ({ searchWeb: vi.fn() }));
-vi.mock("@/server/llm/model", () => ({ generateStructured: vi.fn() }));
+vi.mock("@/server/llm/model", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/server/llm/model")>()),
+  generateStructured: vi.fn(),
+}));
 vi.mock("@/server/net/safe-fetch", () => ({ safeFetch: vi.fn() }));
 vi.mock("@/server/store/guides", () => ({ getGuide: vi.fn(), saveGeneratedGuide: vi.fn() }));
 vi.mock("@/server/store/lock", () => ({ acquireLock: vi.fn(), releaseLock: vi.fn() }));
@@ -49,7 +52,7 @@ beforeEach(() => {
             website: "https://linear.app",
             developerDomain: "developers.linear.app",
           };
-    return ok({ object: request.schema.parse(output), modelId: "gemini-test" });
+    return ok({ object: request.schema.parse(output), model: "gemini:gemini-test" });
   });
   vi.mocked(safeFetch).mockImplementation(async (url) => {
     const status = url.includes("/oauth/authorize?") ? 400 : url.includes("openid") ? 404 : 200;
@@ -95,7 +98,14 @@ describe("runPipeline", () => {
       "save:start",
       "save:done",
     ]);
-    expect(events.filter((event) => event.type === "source")).toHaveLength(2);
+    // Only official documentation is used; the third-party result is dropped.
+    expect(events.filter((event) => event.type === "source")).toEqual([
+      { type: "source", url: SOURCES[0]?.url, title: SOURCES[0]?.title },
+    ]);
+    expect(vi.mocked(searchWeb).mock.calls.at(-1)?.[0].includeDomains).toEqual([
+      "linear.app",
+      "developers.linear.app",
+    ]);
     expect(
       events.filter((event) => event.type === "probe").map((event) => event.type),
     ).toHaveLength(3);
@@ -118,7 +128,7 @@ describe("runPipeline", () => {
     expect(findInvariantViolations(guide)).toEqual([]);
     expect(guide.meta).toMatchObject({
       mode: "generated",
-      model: "gemini-test",
+      model: "gemini:gemini-test",
       humanVerified: false,
     });
     expect(guide.oauth.authorizeUrl).toBe("https://linear.app/oauth/authorize");
@@ -176,6 +186,39 @@ describe("runPipeline", () => {
   });
 });
 
+describe("runPipeline options", () => {
+  it("regenerates an existing guide in curated mode through a custom save", async () => {
+    vi.mocked(getGuide).mockResolvedValue(ok(GuideSchema.parse(fixture)));
+    const saved: Guide[] = [];
+
+    const events: PipelineEvent[] = [];
+    for await (const event of runPipeline("Linear", {
+      mode: "curated",
+      reuseExisting: false,
+      rateLimit: "patient",
+      save: async (guide) => {
+        saved.push(guide);
+        return ok(undefined);
+      },
+    })) {
+      events.push(event);
+    }
+
+    expect(events.at(-1)).toEqual({ type: "done", slug: "linear" });
+    expect(getGuide).not.toHaveBeenCalled();
+    expect(saveGeneratedGuide).not.toHaveBeenCalled();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.meta.mode).toBe("curated");
+    expect(vi.mocked(generateStructured).mock.calls.map(([request]) => request.rateLimit)).toEqual([
+      "patient",
+      "patient",
+    ]);
+    expect(vi.mocked(generateStructured).mock.calls[0]?.[0].role).toBe("light");
+    expect(vi.mocked(generateStructured).mock.calls[1]?.[0].timeoutMs).toBe(240_000);
+    expect(releaseLock).toHaveBeenCalledExactlyOnceWith(LOCK);
+  });
+});
+
 describe("runPipeline failures", () => {
   it("releases the lock and saves nothing when the model fails", async () => {
     vi.mocked(generateStructured).mockImplementation(async (request) =>
@@ -187,16 +230,41 @@ describe("runPipeline failures", () => {
               website: "https://linear.app",
               developerDomain: null,
             }),
-            modelId: "gemini-test",
+            model: "gemini:gemini-test",
           }),
     );
 
     const events = await collect("Linear");
 
     expect(stages(events).at(-1)).toBe("extract:error");
-    expect(events.at(-1)?.type).toBe("error");
+    expect(events.at(-1)).toEqual({
+      type: "error",
+      message: "The AI providers are at capacity right now. Try again in a few minutes.",
+    });
     expect(saveGeneratedGuide).not.toHaveBeenCalled();
     expect(releaseLock).toHaveBeenCalledExactlyOnceWith(LOCK);
+  });
+
+  it("says the guide could not be written when the model output is invalid", async () => {
+    vi.mocked(generateStructured).mockImplementation(async (request) =>
+      request.system === EXTRACT_SYSTEM_PROMPT
+        ? err("invalid_output")
+        : ok({
+            object: request.schema.parse({
+              name: "Linear",
+              website: "https://linear.app",
+              developerDomain: null,
+            }),
+            model: "gemini:gemini-test",
+          }),
+    );
+
+    const events = await collect("Linear");
+
+    expect(events.at(-1)).toEqual({
+      type: "error",
+      message: "Could not write a guide from the documentation found.",
+    });
   });
 
   it("releases the lock and saves nothing when a stage throws", async () => {

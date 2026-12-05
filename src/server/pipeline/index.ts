@@ -1,10 +1,13 @@
 import "server-only";
 import type { PipelineEvent, PipelineStage } from "@/lib/pipeline-events";
+import type { Result } from "@/lib/result";
 import { GuideSchema, type Guide } from "@/lib/schema";
+import type { RateLimitPolicy } from "@/server/llm/retry";
 import { normalizeAppInput, type AppInput, type AppInputError } from "@/lib/slug";
 import { getGuide, saveGeneratedGuide } from "@/server/store/guides";
 import { acquireLock, releaseLock } from "@/server/store/lock";
 import { loadVerificationRecord } from "@/server/store/verification";
+import { confirmImages, findDocImages } from "./doc-images";
 import { extractGuide } from "./extract";
 import { planProbes, startProbes, type ProbeOutcome } from "./probe";
 import { researchApp } from "./research";
@@ -24,33 +27,56 @@ const MESSAGES = {
   storage: "Guide storage is unavailable. Try again shortly.",
   busy: "This guide is already being generated. Try again in a minute.",
   resolve: "Could not identify that app. Try its official name or website.",
-  research: "Could not find documentation for that app.",
+  research: "Could not find official documentation for that app.",
   extract: "Could not write a guide from the documentation found.",
   save: "Could not save the guide.",
+  modelBusy: "The AI providers are at capacity right now. Try again in a few minutes.",
   unexpected: "Generation failed unexpectedly.",
 } as const;
 
-export async function* runPipeline(rawInput: string): AsyncGenerator<PipelineEvent> {
+export type PipelineOptions = {
+  mode: Guide["meta"]["mode"];
+  save: (guide: Guide) => Promise<Result<void, string>>;
+  // Seeding regenerates guides that already exist; the web flow returns them.
+  reuseExisting: boolean;
+  rateLimit: RateLimitPolicy;
+};
+
+const WEB_OPTIONS: PipelineOptions = {
+  mode: "generated",
+  save: saveGeneratedGuide,
+  reuseExisting: true,
+  rateLimit: "interactive",
+};
+
+export async function* runPipeline(
+  rawInput: string,
+  options: PipelineOptions = WEB_OPTIONS,
+): AsyncGenerator<PipelineEvent> {
   yield stage("resolve", "start", "Reading input");
   const input = normalizeAppInput(rawInput);
   if (!input.ok) return yield* fail("resolve", INPUT_MESSAGES[input.error]);
 
   const slug = input.value.slug;
-  const existing = await getGuide(slug);
-  if (!existing.ok) return yield* fail("resolve", MESSAGES.storage);
-  if (existing.value !== null) return yield* alreadyExists(slug);
+  if (options.reuseExisting) {
+    const existing = await getGuide(slug);
+    if (!existing.ok) return yield* fail("resolve", MESSAGES.storage);
+    if (existing.value !== null) return yield* alreadyExists(slug);
+  }
 
   const lock = await acquireLock(slug);
   if (!lock.ok) return yield* fail("resolve", MESSAGES.storage);
   if (lock.value === null) return yield* fail("resolve", MESSAGES.busy);
 
   try {
-    // Another run may have saved this guide between the first check and the lock.
-    const saved = await getGuide(slug);
-    if (!saved.ok) return yield* fail("resolve", MESSAGES.storage);
-    if (saved.value !== null) return yield* alreadyExists(slug);
+    if (options.reuseExisting) {
+      // Another run may have saved this guide between the first check and the lock.
+      const saved = await getGuide(slug);
+      if (!saved.ok) return yield* fail("resolve", MESSAGES.storage);
+      if (saved.value !== null) return yield* alreadyExists(slug);
+    }
 
-    yield* generate(input.value);
+    yield* generate(input.value, options);
   } catch (error) {
     console.error("pipeline failed", error);
     yield { type: "error", message: MESSAGES.unexpected };
@@ -59,11 +85,14 @@ export async function* runPipeline(rawInput: string): AsyncGenerator<PipelineEve
   }
 }
 
-async function* generate(input: AppInput): AsyncGenerator<PipelineEvent> {
+async function* generate(input: AppInput, options: PipelineOptions): AsyncGenerator<PipelineEvent> {
   const now = () => new Date().toISOString();
 
-  const app = await resolveApp(input);
-  if (!app.ok) return yield* fail("resolve", MESSAGES.resolve, app.error);
+  const app = await resolveApp(input, options.rateLimit);
+  if (!app.ok) {
+    const message = app.error === "model_busy" ? MESSAGES.modelBusy : MESSAGES.resolve;
+    return yield* fail("resolve", message, app.error);
+  }
   yield stage("resolve", "done", `${app.value.name} (${app.value.website})`);
 
   yield stage("research", "start", "Searching documentation");
@@ -71,18 +100,34 @@ async function* generate(input: AppInput): AsyncGenerator<PipelineEvent> {
   if (!sources.ok) return yield* fail("research", MESSAGES.research, sources.error);
   for (const source of sources.value)
     yield { type: "source", url: source.url, title: source.title };
-  const official = sources.value.filter((source) => source.kind === "official").length;
-  yield stage("research", "done", `${sources.value.length} sources, ${official} official`);
+  const imageCandidates = await findDocImages(sources.value);
+  yield stage(
+    "research",
+    "done",
+    `${sources.value.length} official pages, ${imageCandidates.length} screenshots`,
+  );
 
   yield stage("extract", "start", "Reading sources");
-  const extracted = await extractGuide(app.value, sources.value);
-  if (!extracted.ok) return yield* fail("extract", MESSAGES.extract, extracted.error);
-  const { extraction, modelId } = extracted.value;
+  const extracted = await extractGuide(
+    app.value,
+    sources.value,
+    imageCandidates,
+    options.rateLimit,
+  );
+  if (!extracted.ok) {
+    const message = extracted.error === "model_busy" ? MESSAGES.modelBusy : MESSAGES.extract;
+    return yield* fail("extract", message, extracted.error);
+  }
+  const { extraction, model } = extracted.value;
   yield stage("extract", "done", `${extraction.claims.length} claims extracted`);
 
   yield stage("probe", "start", "Checking endpoints");
+  const chosenImageIds = new Set(
+    [...extraction.devTrack, ...extraction.productionTrack].flatMap((step) => step.imageIds),
+  );
+  const confirming = confirmImages(imageCandidates.filter((image) => chosenImageIds.has(image.id)));
   const outcomes: ProbeOutcome[] = [];
-  const plan = planProbes(app.value.slug, extraction, sources.value);
+  const plan = planProbes(app.value, extraction, sources.value);
   for await (const outcome of inCompletionOrder(startProbes(plan, now))) {
     outcomes.push(outcome);
     const { name, ok, observation } = outcome.probe;
@@ -98,6 +143,7 @@ async function* generate(input: AppInput): AsyncGenerator<PipelineEvent> {
     extraction,
     sources: sources.value,
     probes,
+    images: await confirming,
     record: await loadVerificationRecord(app.value.slug),
     now: now(),
   });
@@ -138,11 +184,13 @@ async function* generate(input: AppInput): AsyncGenerator<PipelineEvent> {
     uncertainties: [...new Set([...verified.uncertainties, ...score.uncertainties])],
     claims: verified.claims,
     sources: publicSources(sources.value),
+    images: verified.images,
+    composio: outcomes.find((outcome) => outcome.composio !== undefined)?.composio ?? null,
     probes,
     meta: {
-      mode: "generated",
+      mode: options.mode,
       generatedAt: now(),
-      model: modelId,
+      model,
       humanVerified: verified.humanVerified,
     },
   } satisfies Guide);
@@ -156,7 +204,7 @@ async function* generate(input: AppInput): AsyncGenerator<PipelineEvent> {
     return yield* fail("save", MESSAGES.save);
   }
 
-  const save = await saveGeneratedGuide(guide.data);
+  const save = await options.save(guide.data);
   if (!save.ok) return yield* fail("save", MESSAGES.save, save.error);
   yield stage("save", "done", `Saved ${app.value.slug}`);
   yield { type: "done", slug: app.value.slug };
