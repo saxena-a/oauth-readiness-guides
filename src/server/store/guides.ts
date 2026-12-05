@@ -1,6 +1,6 @@
 import "server-only";
 import path from "node:path";
-import type { z } from "zod";
+import { z } from "zod";
 import { err, ok, type Result } from "@/lib/result";
 import { GuideSummaryViewSchema, toSummary, type GuideSummaryView } from "@/lib/guide-summary";
 import { GuideSchema, type Guide } from "@/lib/schema";
@@ -84,18 +84,16 @@ async function getGeneratedGuide(slug: string): Promise<Result<Guide | null, Sto
 
 async function listGeneratedSummaries(): Promise<Result<GuideSummaryView[], StoreError>> {
   const index = await redisCall((redis) =>
-    Promise.all([
-      redis.smembers(GENERATED_INDEX_KEY),
-      redis.hgetall<Record<string, string>>(SUMMARIES_KEY),
-    ]),
+    Promise.all([redis.smembers(GENERATED_INDEX_KEY), redis.hgetall(SUMMARIES_KEY)]),
   );
   if (!index.ok) return index;
-  const [slugs, stored] = index.value;
+  const [slugs, rawHash] = index.value;
+  const stored = hashEntries(rawHash);
 
   const summaries: GuideSummaryView[] = [];
   const missing: string[] = [];
   for (const slug of slugs) {
-    const summary = parseStored(stored?.[slug], GuideSummaryViewSchema);
+    const summary = parseStored(stored.get(slug), GuideSummaryViewSchema);
     if (summary === null) missing.push(slug);
     else summaries.push(summary);
   }
@@ -127,6 +125,26 @@ async function backfillSummaries(slugs: string[]): Promise<Result<GuideSummaryVi
     ),
   );
   return written.ok ? ok(summaries) : written;
+}
+
+const FlatHashSchema = z.array(z.string());
+const ObjectHashSchema = z.record(z.string(), z.string());
+
+// Without automatic deserialization Upstash returns HGETALL as a flat
+// [field, value, field, value] array; other clients return an object.
+export function hashEntries(raw: unknown): ReadonlyMap<string, string> {
+  const flat = FlatHashSchema.safeParse(raw);
+  if (flat.success) {
+    const entries = new Map<string, string>();
+    for (let index = 0; index + 1 < flat.data.length; index += 2) {
+      const field = flat.data[index];
+      const value = flat.data[index + 1];
+      if (field !== undefined && value !== undefined) entries.set(field, value);
+    }
+    return entries;
+  }
+  const object = ObjectHashSchema.safeParse(raw);
+  return new Map(object.success ? Object.entries(object.data) : []);
 }
 
 function parseStored<T>(value: string | null | undefined, schema: z.ZodType<T>): T | null {
