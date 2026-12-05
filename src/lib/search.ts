@@ -3,14 +3,18 @@ import type { GuideSummaryView } from "./guide-summary";
 const MAX_RESULTS = 8;
 
 // Prefix matches on the name beat word-start matches, which beat matches anywhere.
-export function rankGuides(guides: readonly GuideSummaryView[], query: string): GuideSummaryView[] {
+export function rankGuides(
+  guides: readonly GuideSummaryView[],
+  query: string,
+  limit = MAX_RESULTS,
+): GuideSummaryView[] {
   const needle = normalize(query);
-  if (needle === "") return guides.slice(0, MAX_RESULTS);
+  if (needle === "") return guides.slice(0, limit);
   return guides
     .map((guide) => ({ guide, score: matchScore(guide, needle) }))
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score || a.guide.name.localeCompare(b.guide.name))
-    .slice(0, MAX_RESULTS)
+    .slice(0, limit)
     .map((entry) => entry.guide);
 }
 

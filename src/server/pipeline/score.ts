@@ -18,6 +18,10 @@ const RUBRIC_RULES: ReadonlyArray<{ key: RubricKey; reason: string }> = [
     key: "noSelfServe",
     reason: "No self-serve path: a partner program or gated access is required",
   },
+  {
+    key: "marketplaceLimits",
+    reason: "Usable production rate limits require marketplace approval",
+  },
 ];
 
 export const DEFAULT_PRODUCTION_TIME: Readonly<Record<Difficulty, Duration>> = {

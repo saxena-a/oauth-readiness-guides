@@ -1,0 +1,20 @@
+{
+  "slug": "slack",
+  "verifiedBy": "Aryan Saxena (official-source check)",
+  "date": "2026-12-05",
+  "entries": [
+    {
+      "title": "Reading messages at scale needs Marketplace approval",
+      "finding": "Since May 29, 2025, new commercially distributed Slack apps that are not listed in the Slack Marketplace, and new installations of them, can call conversations.history and conversations.replies only once per minute with at most 15 objects per request. An agent that reads message history effectively needs Marketplace approval.",
+      "sourceUrl": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps",
+      "quote": "The new rate limits will be updated to allow 1 request per minute and will return a maximum of 15 objects per request.",
+      "gate": "marketplaceLimits"
+    },
+    {
+      "title": "Who the reduced limits apply to",
+      "finding": "The reduced limits apply only to apps commercially distributed outside the Marketplace (unlisted apps). Existing installations of unlisted apps keep their previous limits.",
+      "sourceUrl": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps",
+      "quote": "This rate limit reduction will apply only to applications that are commercially distributed outside of the Marketplace"
+    }
+  ]
+}

@@ -1,13 +1,16 @@
 import "server-only";
 import type {
   Claim,
+  Duration,
   Gotcha,
   Guide,
   GuideImage,
   OAuthDetails,
   Probe,
   Requirement,
+  RubricGate,
   Step,
+  VerificationEntry,
   VerificationRecord,
 } from "@/lib/schema";
 import { MAX_IMAGES_PER_STEP } from "@/lib/schema";
@@ -27,7 +30,7 @@ export type VerifiedExtraction = {
   developerDocsUrl?: string;
   devTime: VerifiedDuration;
   productionTime: VerifiedDuration;
-  rubric: Record<keyof Extraction["rubric"], RubricFact>;
+  rubric: Record<RubricGate, RubricFact>;
   oauth: OAuthDetails;
   devTrack: Step[];
   productionTrack: Step[];
@@ -80,6 +83,8 @@ export function verifyExtraction(input: VerifyInput): VerifiedExtraction {
       businessVerification: remapFact(extraction.rubric.businessVerification, remap),
       securityAssessment: remapFact(extraction.rubric.securityAssessment, remap),
       noSelfServe: remapFact(extraction.rubric.noSelfServe, remap),
+      // Only a verification finding can set this gate; the model is not asked.
+      marketplaceLimits: { value: null, claimIds: [] },
     },
     oauth: {
       authorizeUrl: keepUrl(extraction.oauth.authorizeUrl),
@@ -119,7 +124,16 @@ export function verifyExtraction(input: VerifyInput): VerifiedExtraction {
 
   return input.record === null || input.record.slug !== input.slug
     ? base
-    : mergeManualRecord(base, input.record);
+    : mergeManualRecord(base, input.record, sources);
+}
+
+function quoteOnPage(quote: string, source: ResearchSource): boolean {
+  const needle = normalizeForQuote(quote);
+  return (
+    needle !== "" &&
+    wordCount(quote) <= MAX_QUOTE_WORDS &&
+    normalizeForQuote(source.text).includes(needle)
+  );
 }
 
 function normalizeForQuote(text: string): string {
@@ -213,12 +227,7 @@ function assessQuote(claim: RawClaim, sources: readonly ResearchSource[], now: s
   const base = { id: claim.id, text: claim.text, checkedAt: now };
   if (source === undefined) return { ...base, evidence: "unverified" };
 
-  const quote = normalizeForQuote(claim.quote);
-  const matches =
-    quote !== "" &&
-    wordCount(claim.quote) <= MAX_QUOTE_WORDS &&
-    normalizeForQuote(source.text).includes(quote);
-  return matches
+  return quoteOnPage(claim.quote, source)
     ? { ...base, evidence: "sourced", sourceId: source.id, quote: claim.quote.trim() }
     : { ...base, evidence: "unverified", sourceId: source.id };
 }
@@ -244,18 +253,45 @@ function verifyDuration(
   claims: readonly Claim[],
 ): VerifiedDuration {
   const claimIds = remap(duration.claimIds);
-  const supported = claims.some(
-    (claim) => claimIds.includes(claim.id) && claim.evidence !== "unverified",
-  );
   const low = Math.max(0, Math.min(duration.min, duration.max));
   const high = Math.max(0, duration.min, duration.max);
-  return {
-    min: low,
-    max: high,
-    unit: duration.unit,
-    basis: duration.basis === "sourced" && supported ? "sourced" : "estimate",
-    claimIds,
-  };
+  const verified = { min: low, max: high, unit: duration.unit, basis: duration.basis, claimIds };
+  return { ...verified, basis: sourcedBasis(verified, claims) };
+}
+
+const NUMBER_WORDS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+];
+
+// A duration is "from sources" only if a supporting quote that survived
+// verification states its upper bound and unit. A claim that merely talks about
+// review (or a number the model converted, such as 604800 for "1 week") is not enough.
+function sourcedBasis(duration: VerifiedDuration, claims: readonly Claim[]): Duration["basis"] {
+  if (duration.basis !== "sourced") return "estimate";
+  const unit = duration.unit.replace(/s$/, "");
+  const numbers = [String(duration.max), NUMBER_WORDS[duration.max]].filter(
+    (value) => value !== undefined,
+  );
+  const stated = claims.some((claim) => {
+    if (!duration.claimIds.includes(claim.id) || claim.evidence === "unverified") return false;
+    const quote = claim.quote?.toLowerCase() ?? "";
+    return (
+      quote.includes(unit) && numbers.some((value) => new RegExp(`\\b${value}\\b`).test(quote))
+    );
+  });
+  return stated ? "sourced" : "estimate";
 }
 
 function remapFact(fact: RubricFact, remap: (ids: readonly string[]) => string[]): RubricFact {
@@ -334,15 +370,68 @@ function allowedUrl(url: string | null, knownUrls: ReadonlySet<string>): string 
 function mergeManualRecord(
   verified: VerifiedExtraction,
   record: VerificationRecord,
+  sources: readonly ResearchSource[],
 ): VerifiedExtraction {
   const checkedAt = toTimestamp(record.date);
   let claims = [...verified.claims];
   let devTrack = [...verified.devTrack];
   let productionTrack = [...verified.productionTrack];
+  const gotchas = [...verified.gotchas];
+  const rubric = { ...verified.rubric };
   const uncertainties = [...verified.uncertainties];
   let applied = 0;
 
   record.entries.forEach((entry, index) => {
+    if ("finding" in entry) {
+      const claimId = `c-finding-${index + 1}`;
+      const claim = findingClaim(entry, claimId, sources, checkedAt);
+      claims.push(claim);
+      gotchas.push({
+        id: `g-finding-${index + 1}`,
+        title: entry.title,
+        detail: entry.finding,
+        claimIds: [claimId],
+      });
+      if (claim.evidence === "unverified") {
+        uncertainties.push(
+          `A checked finding could not be matched to its source and was not scored: ${entry.title}.`,
+        );
+      } else if (entry.gate !== undefined) {
+        const current = rubric[entry.gate];
+        rubric[entry.gate] = {
+          value: true,
+          claimIds: [...(current.value === true ? current.claimIds : []), claimId],
+        };
+      }
+      applied += 1;
+      return;
+    }
+
+    if ("rejectsQuote" in entry) {
+      const needle = normalizeForQuote(entry.rejectsQuote);
+      let matched = false;
+      claims = claims.map((claim) => {
+        if (claim.quote === undefined || !normalizeForQuote(claim.quote).includes(needle)) {
+          return claim;
+        }
+        matched = true;
+        return {
+          id: claim.id,
+          text: claim.text,
+          evidence: "unverified",
+          ...(claim.sourceId === undefined ? {} : { sourceId: claim.sourceId }),
+          checkedAt,
+        };
+      });
+      uncertainties.push(
+        matched
+          ? `Checked by a person: ${entry.reason}`
+          : `A rejection did not match any claim's quote: "${entry.rejectsQuote}".`,
+      );
+      if (matched) applied += 1;
+      return;
+    }
+
     if (entry.claimId !== undefined) {
       const target = claims.find((claim) => claim.id === entry.claimId);
       if (target === undefined) {
@@ -392,17 +481,41 @@ function mergeManualRecord(
 
   return {
     ...verified,
+    // A duration stays "from sources" only while a claim behind it is still supported.
+    devTime: rebase(verified.devTime, claims),
+    productionTime: rebase(verified.productionTime, claims),
+    rubric,
     claims,
     devTrack,
     productionTrack,
+    gotchas,
     uncertainties: unique(uncertainties),
     humanVerified: applied > 0,
   };
 }
 
+function findingClaim(
+  entry: Extract<VerificationEntry, { finding: string }>,
+  id: string,
+  sources: readonly ResearchSource[],
+  checkedAt: string,
+): Claim {
+  const key = urlKey(entry.sourceUrl);
+  const source = sources.find((candidate) => urlKey(candidate.url) === key);
+  const base = { id, text: entry.finding, checkedAt };
+  if (source === undefined) return { ...base, evidence: "unverified" };
+  return quoteOnPage(entry.quote, source)
+    ? { ...base, evidence: "sourced", sourceId: source.id, quote: entry.quote.trim() }
+    : { ...base, evidence: "unverified", sourceId: source.id };
+}
+
+function rebase(duration: VerifiedDuration, claims: readonly Claim[]): VerifiedDuration {
+  return { ...duration, basis: sourcedBasis(duration, claims) };
+}
+
 function applyClaimEntry(
   claim: Claim,
-  entry: VerificationRecord["entries"][number],
+  entry: Extract<VerificationEntry, { observed: string }>,
   checkedAt: string,
   uncertainties: string[],
 ): Claim {

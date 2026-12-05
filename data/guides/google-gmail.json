@@ -3,19 +3,20 @@
   "app": {
     "name": "Gmail",
     "slug": "google-gmail",
-    "website": "https://developers.google.com",
+    "website": "https://google.com",
     "developerDocsUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes"
   },
   "summary": {
-    "verdict": "You can set up local dev testing within an hour by creating a Google Cloud project and configuring your OAuth screen. Moving to production for a public application requires Google review and OAuth verification, which typically takes several days.",
-    "difficulty": 3,
-    "difficultyLabel": "Moderate",
+    "verdict": "A developer can build a first Gmail connection after configuring OAuth consent and choosing Gmail API scopes, but the provided sources do not state how long that takes. Production timing depends on the requested scopes and distribution path: OAuth verification may be required for sensitive scopes, restricted scopes can require a security assessment, and public Marketplace apps undergo review that typically takes several days.",
+    "difficulty": 4,
+    "difficultyLabel": "Hard",
     "difficultyReasons": [
-      "Production requires provider review or approval (claim c-2, sourced)",
-      "A security assessment or paid audit is required (claim c-5, sourced)"
+      "Production requires provider review or approval (claim c-16, sourced)",
+      "Business, publisher or domain verification is required (claim c-finding-1, sourced)",
+      "A security assessment or paid audit is required (claim c-finding-2, sourced)"
     ],
-    "devTime": { "min": 15, "max": 60, "unit": "minutes", "basis": "estimate" },
-    "productionTime": { "min": 2, "max": 7, "unit": "days", "basis": "sourced" },
+    "devTime": { "min": 15, "max": 30, "unit": "minutes", "basis": "estimate" },
+    "productionTime": { "min": 2, "max": 6, "unit": "weeks", "basis": "estimate" },
     "reviewRequired": true,
     "composioManaged": true
   },
@@ -23,258 +24,377 @@
     "pkce": null,
     "refreshTokens": true,
     "scopesDocUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes",
-    "claimIds": ["c-1"]
+    "claimIds": ["c-10"]
   },
   "devTrack": [
     {
       "id": "s-dev-1",
-      "title": "Create a Google Cloud project",
-      "detail": "Create a project in the Google Cloud console to manage your OAuth client and Marketplace listing.",
+      "title": "Choose the narrowest Gmail API scopes your app actually requires",
+      "detail": "Declare authorization scopes that define the level of access granted to your app, and prefer the most narrowly focused scope possible. Whenever possible, use non-sensitive scopes.",
       "actor": "developer",
-      "effortMinutes": 10,
-      "claimIds": ["c-10"],
+      "effortMinutes": 5,
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "claimIds": ["c-2", "c-3", "c-4", "c-5"],
       "imageIds": []
     },
     {
       "id": "s-dev-2",
-      "title": "Configure OAuth consent screen and scopes",
-      "detail": "Set up your OAuth consent screen and declare the narrowest scopes required for your app.",
+      "title": "Confirm whether your chosen scopes are sensitive or restricted",
+      "detail": "Non-sensitive scopes need only basic OAuth App Verification. Sensitive scopes require additional OAuth App Verification. Restricted scopes require restricted-scope OAuth App Verification, and storing or transmitting restricted-scope data on servers requires a security assessment.",
       "actor": "developer",
-      "effortMinutes": 15,
-      "claimIds": ["c-11", "c-18"],
+      "effortMinutes": 5,
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "claimIds": ["c-6", "c-7", "c-8"],
       "imageIds": []
     },
     {
       "id": "s-dev-3",
-      "title": "Test authentication flow",
-      "detail": "Implement the OAuth 2.0 authorization flow and verify token refresh using long-lived refresh tokens.",
+      "title": "Configure the OAuth consent screen and register the app",
+      "detail": "Configure the OAuth consent screen and choose scopes to define what information is displayed to users and app reviewers, and to register the app so you can publish it later.",
       "actor": "developer",
-      "effortMinutes": 20,
+      "effortMinutes": 10,
       "claimIds": ["c-1"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-4",
+      "title": "Build the OAuth flow and verify the first successful connection",
+      "detail": "Send the user through the OAuth flow when token refresh fails. A successful connection must include handling the token and requested scopes, and catch and handle all errors encountered when using the REST API.",
+      "actor": "developer",
+      "effortMinutes": 15,
+      "url": "https://developers.google.com/workspace/gmail/api/guides/handle-errors",
+      "claimIds": ["c-9", "c-11"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-5",
+      "title": "Test with your own account or test users and handle expected errors",
+      "detail": "While testing, an unverified app message indicates the need to submit a verification request. Handle 401 errors by refreshing the access token using the long-lived refresh token, or by directing the user through the OAuth flow if refresh fails.",
+      "actor": "developer",
+      "effortMinutes": 10,
+      "url": "https://developers.google.com/identity/protocols/oauth2/scopes",
+      "claimIds": ["c-11", "c-12", "c-13"],
       "imageIds": []
     }
   ],
   "productionTrack": [
     {
       "id": "s-prod-1",
-      "title": "Complete OAuth verification and security assessment",
-      "detail": "Submit your OAuth consent screen for verification if using sensitive or restricted scopes, and pass a security assessment if storing/transmitting restricted scope data.",
+      "title": "Complete OAuth verification when the selected scopes require it",
+      "detail": "Sensitive scopes require additional OAuth App Verification. If the app requests broad or privileged access to user data through restricted scopes, it must pass a security assessment, which must be renewed annually. Storing or transmitting restricted-scope data on servers also requires a security assessment.",
       "actor": "developer",
-      "claimIds": ["c-2", "c-3", "c-4", "c-5", "c-6"],
+      "effortMinutes": 60,
+      "claimIds": ["c-7", "c-8", "c-14"],
       "imageIds": []
     },
     {
       "id": "s-prod-2",
-      "title": "Enable Google Workspace Marketplace SDK and configure store listing",
-      "detail": "Enable the Marketplace SDK, configure application visibility, and set up your store listing.",
+      "title": "Prepare the app for public distribution",
+      "detail": "To distribute the app to users outside your Google Workspace organization, publish it publicly. Ensure the app works as described in its listing, has a good user experience, complies with Marketplace program policies, passes brand verification, and follows the Google APIs Terms of Service and Google's API Services User Data Policy.",
       "actor": "developer",
-      "effortMinutes": 30,
-      "claimIds": ["c-12", "c-13"],
+      "effortMinutes": 120,
+      "url": "https://developers.google.com/workspace/marketplace/how-to-publish",
+      "claimIds": ["c-15", "c-16", "c-17"],
       "imageIds": []
     },
     {
       "id": "s-prod-3",
-      "title": "Submit app for Google Marketplace review",
-      "detail": "Submit your application for review by Google before public listing on the Marketplace.",
-      "actor": "provider",
-      "claimIds": ["c-7", "c-8", "c-14"],
+      "title": "Enable the Marketplace SDK and create a store listing",
+      "detail": "Enable the Google Workspace Marketplace SDK to configure the app's visibility, installation settings, and which Google Workspace applications it extends, then create a store listing. Have a website and logo available for the listing.",
+      "actor": "developer",
+      "effortMinutes": 120,
+      "url": "https://developers.google.com/workspace/marketplace/how-to-publish",
+      "claimIds": ["c-18"],
+      "imageIds": []
+    },
+    {
+      "id": "s-prod-4",
+      "title": "Submit the app for Marketplace review",
+      "detail": "After saving the required Marketplace SDK settings, submit the app to be published. Public apps are reviewed by Google; after approval, the listing is available to everyone in the Marketplace.",
+      "actor": "developer",
+      "effortMinutes": 15,
+      "url": "https://developers.google.com/workspace/marketplace/about-app-review",
+      "claimIds": ["c-19", "c-20"],
       "imageIds": []
     }
   ],
   "requirements": [
     {
       "id": "r-1",
-      "item": "Narrowest scope selection",
+      "item": "Use only the scopes your app requires, choosing the narrowest scope possible.",
       "requiredFor": "dev",
-      "claimIds": ["c-18"]
+      "claimIds": ["c-3", "c-4", "c-5"]
     },
     {
       "id": "r-2",
-      "item": "OAuth verification for sensitive or public scopes",
-      "requiredFor": "production",
-      "claimIds": ["c-2", "c-3", "c-4"]
+      "item": "Configure the OAuth consent screen and register the app so it can be published later.",
+      "requiredFor": "dev",
+      "claimIds": ["c-1"]
     },
     {
       "id": "r-3",
-      "item": "Security assessment for restricted scopes",
+      "item": "Non-sensitive scopes require basic OAuth App Verification.",
       "requiredFor": "production",
-      "claimIds": ["c-5"]
+      "claimIds": ["c-6"]
     },
     {
       "id": "r-4",
-      "item": "Test account for Google review team",
+      "item": "Sensitive scopes require additional OAuth App Verification.",
       "requiredFor": "production",
-      "claimIds": ["c-19"]
+      "claimIds": ["c-7"]
+    },
+    {
+      "id": "r-5",
+      "item": "Restricted scopes require restricted-scope OAuth App Verification.",
+      "requiredFor": "production",
+      "claimIds": ["c-8"]
+    },
+    {
+      "id": "r-6",
+      "item": "If restricted-scope data is stored or transmitted on servers, complete a security assessment.",
+      "requiredFor": "production",
+      "claimIds": ["c-8", "c-14"]
+    },
+    {
+      "id": "r-7",
+      "item": "Public Marketplace apps must comply with Marketplace terms and policies and meet all Marketplace review criteria.",
+      "requiredFor": "production",
+      "claimIds": ["c-17"]
+    },
+    {
+      "id": "r-8",
+      "item": "Public apps undergo review by the Marketplace team before publication.",
+      "requiredFor": "production",
+      "claimIds": ["c-16", "c-19", "c-20"]
     }
   ],
   "gotchas": [
     {
       "id": "g-1",
-      "title": "HTTP 200 does not guarantee email delivery",
-      "detail": "Because of mail sending quota processing, an HTTP 200 response from the API does not guarantee that the email was successfully delivered.",
-      "claimIds": ["c-16"]
+      "title": "A 401 error can mean the access token is expired, invalid, or missing authorization for the requested scopes.",
+      "detail": "Refresh the access token using the long-lived refresh token. If refresh fails, direct the user through the OAuth flow.",
+      "claimIds": ["c-11"]
     },
     {
       "id": "g-2",
-      "title": "Overly broad default scopes must be replaced",
-      "detail": "Default permissive scopes like mail.google.com must be explicitly replaced in the project manifest with limited scopes prior to publishing.",
-      "claimIds": ["c-17"]
+      "title": "An unverified app warning during testing is a signal to submit a verification request.",
+      "detail": "The scopes document states that an unverified app message during testing indicates the need to submit a verification request.",
+      "claimIds": ["c-12"]
     },
     {
       "id": "g-3",
-      "title": "Per-user rate limits require exponential backoff",
-      "detail": "Exceeding rate limits returns error responses that must be handled with code optimization or exponential backoff retries.",
+      "title": "A Workspace domain may block your app from accessing Gmail.",
+      "detail": "Inform the user that the domain doesn't allow your app to access Gmail, and instruct the user to contact their domain administrator to request access.",
+      "claimIds": ["c-13"]
+    },
+    {
+      "id": "g-4",
+      "title": "An HTTP 200 response does not prove an email was successfully sent.",
+      "detail": "The mail sending pipeline is complex, and once the user exceeds their quota, there can be a delay of several minutes before 429 responses begin.",
       "claimIds": ["c-15"]
+    },
+    {
+      "id": "g-finding-1",
+      "title": "Brand verification comes first",
+      "detail": "Apps that request sensitive or restricted scopes must complete Google's brand verification in addition to the scope requirements.",
+      "claimIds": ["c-finding-1"]
+    },
+    {
+      "id": "g-finding-2",
+      "title": "Restricted scopes need an annual security assessment",
+      "detail": "Apps that request restricted scopes must pass a security assessment, and repeat it every year.",
+      "claimIds": ["c-finding-2"]
     }
   ],
   "uncertainties": [
-    "OAuth authorize endpoint URL and token endpoint URL were not provided in the sources.",
-    "Whether business, publisher, or domain verification is mandatory for OAuth app registration could not be determined from the sources."
+    "The provided sources do not state a duration for the developer timeline, so the devTime values are estimates.",
+    "The provided sources state that OAuth and Marketplace review can take time, but only Marketplace app review has a stated duration; the productionTime values are estimates.",
+    "The exact OAuth authorization and token endpoint URLs are not stated in the provided sources.",
+    "Whether PKCE is required for this app is not stated in the provided sources.",
+    "The OAuth access token lifetime and refresh token lifetime are not stated in the provided sources.",
+    "The redirect URI rules, including any required URI format or allowlisting behavior, are not stated in the provided sources.",
+    "Business or brand verification is described for Marketplace apps in general, but whether a separate business-verification step is required for this Gmail app is not stated.",
+    "The sources state that restricted scopes require a security assessment in relevant circumstances, but whether this specific app requests restricted scopes or stores restricted-scope data is not stated, so the securityAssessment rubric answer is null.",
+    "The sources state that public Marketplace apps undergo review, but the intended distribution path for this app is not stated, so the noSelfServe rubric answer is null.",
+    "The sources do not state whether Marketplace app review duration includes OAuth verification time.",
+    "The developer documentation does not provide a downloadable credentials file, so a credentials file is not part of the developer track.",
+    "The developer documentation does not provide a testUserIds field, so no specific test users are required by the sources.",
+    "Checked by a person: \"App review typically takes several days\" describes Google Workspace Marketplace listing review, not OAuth app verification, so it does not support the production time. None of the Google pages checked states how long OAuth verification or the security assessment takes."
   ],
   "claims": [
     {
       "id": "c-1",
-      "text": "Access tokens can be refreshed using long-lived refresh tokens when expired.",
+      "text": "Configure the OAuth consent screen and choose scopes",
       "evidence": "sourced",
-      "sourceId": "src-1",
-      "quote": "To fix this error, refresh the access token using the long-lived refresh token.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
+      "sourceId": "src-4",
+      "quote": "Configure the OAuth consent screen and choose scopes",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
     },
     {
       "id": "c-2",
-      "text": "Sensitive scopes require review by Google.",
+      "text": "The app must identify and declare authorization scopes that define the level of access granted to the app.",
       "evidence": "sourced",
-      "sourceId": "src-2",
-      "quote": "Sensitive scopes, indicated in the Google Cloud Console, require review by Google.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
+      "sourceId": "src-4",
+      "quote": "To define the level of access granted to your app, you need to identify and declare *authorization scopes*.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
     },
     {
       "id": "c-3",
-      "text": "Public apps accessing user data must complete verification.",
-      "evidence": "sourced",
-      "sourceId": "src-2",
-      "quote": "Public applications using scopes that access user data must complete a verification process.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-4",
-      "text": "Using sensitive OAuth scopes may require completing Google's OAuth verification process.",
-      "evidence": "unverified",
-      "sourceId": "src-4",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-5",
-      "text": "Storing or transmitting restricted scope data requires a security assessment.",
-      "evidence": "sourced",
-      "sourceId": "src-4",
-      "quote": "If you store restricted scope data on servers (or transmit), then you must go through a security assessment.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-6",
-      "text": "Non-sensitive scopes only require basic OAuth App Verification.",
-      "evidence": "unverified",
-      "sourceId": "src-4",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-7",
-      "text": "App review typically takes several days.",
-      "evidence": "sourced",
-      "sourceId": "src-7",
-      "quote": "App review typically takes several days.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-8",
-      "text": "Public apps must be reviewed and approved by Google before listing on Marketplace.",
-      "evidence": "sourced",
-      "sourceId": "src-8",
-      "quote": "For public apps, your app is reviewed by Google. After Google approves your app, your app listing is available to everyone in the Marketplace.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-9",
-      "text": "Private apps are immediately available within the organization.",
-      "evidence": "sourced",
-      "sourceId": "src-8",
-      "quote": "For private apps, your app listing is immediately available to everyone in your Google Workspace organization.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-10",
-      "text": "Creating a Google Cloud project is required to configure and manage Marketplace listings.",
-      "evidence": "unverified",
-      "sourceId": "src-8",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-11",
-      "text": "Configuring OAuth consent screen is part of the application setup.",
-      "evidence": "unverified",
-      "sourceId": "src-8",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-12",
-      "text": "Enabling Google Workspace Marketplace SDK configures app visibility and settings.",
-      "evidence": "unverified",
-      "sourceId": "src-8",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-13",
-      "text": "Creating a store listing promotes the app to users.",
-      "evidence": "unverified",
-      "sourceId": "src-8",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-14",
-      "text": "Apps are submitted to Google to be published.",
-      "evidence": "unverified",
-      "sourceId": "src-8",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-15",
-      "text": "Rate limit issues can be resolved with exponential backoff retries or making fewer requests.",
-      "evidence": "sourced",
-      "sourceId": "src-1",
-      "quote": "To fix this error, try to optimize your application code to make fewer requests or use exponential backoff to retry the request.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-16",
-      "text": "A 200 response does not confirm that an email was successfully sent.",
-      "evidence": "sourced",
-      "sourceId": "src-1",
-      "quote": "You can't assume that a 200 response means the email was successfully sent.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-17",
-      "text": "Broad default scopes must be replaced with limited scopes for published add-ons.",
-      "evidence": "unverified",
-      "sourceId": "src-6",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
-    },
-    {
-      "id": "c-18",
-      "text": "Apps should choose the most narrowly focused scope possible.",
+      "text": "Choose the most narrowly focused scope possible and avoid requesting unneeded scopes.",
       "evidence": "sourced",
       "sourceId": "src-4",
       "quote": "Generally, you should choose the most narrowly focused scope possible and avoid requesting scopes that your app doesn't require.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-4",
+      "text": "Use non-sensitive scopes whenever possible.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "Whenever possible, use non-sensitive scopes to narrow access to only the specific features needed by an app.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-5",
+      "text": "Many scopes overlap, so a non-sensitive scope is often the better choice.",
+      "evidence": "sourced",
+      "sourceId": "src-2",
+      "quote": "Many scopes overlap, so it's best to use a scope that isn't sensitive.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-6",
+      "text": "Non-sensitive scopes require only basic OAuth App Verification.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "These scopes provide the smallest scope of authorization and only require basic [OAuth App Verification]",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-7",
+      "text": "Sensitive scopes require additional OAuth App Verification.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "These scopes provide access to specific Google user data that users authorize for your app. They require additional",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-8",
+      "text": "Restricted scopes require restricted-scope OAuth App Verification.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "These scopes provide wide access to Google user data and require restricted scope [OAuth App Verification]",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-9",
+      "text": "The app should catch and handle all errors encountered when using the REST API.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "Your Gmail app should catch and handle all errors you encounter when using the REST API.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-10",
+      "text": "A client library automatically handles token refresh.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "If you're using a client library, it automatically handles token refresh.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-11",
+      "text": "A 401 error can occur when the access token is expired or invalid, or when authorization for requested scopes is missing.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "This error occurs when the access token you're using is either expired or invalid. Missing authorization for the requested scopes can also cause this error.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-12",
+      "text": "An unverified app message during testing indicates the need to submit a verification request.",
+      "evidence": "sourced",
+      "sourceId": "src-2",
+      "quote": "An \"unverified app\" message during testing indicates the need to submit a verification request.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-13",
+      "text": "If a domain policy blocks Gmail access, inform the user and have them contact their domain administrator to request access.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "Instruct the user to contact their domain administrator to request access for your app.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-14",
+      "text": "If restricted-scope data is stored or transmitted on servers, a security assessment is required, and it must be renewed annually.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "If you store restricted scope data on servers (or transmit), then you must go through a security assessment.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-15",
+      "text": "An HTTP 200 response does not mean an email was successfully sent.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "You can't assume that a 200 response means the email was successfully sent.",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-16",
+      "text": "Before public publication, the Marketplace team reviews the app against its publishing criteria.",
+      "evidence": "sourced",
+      "sourceId": "src-7",
+      "quote": "Before an app can be published publicly on the Marketplace, the Marketplace team reviews the app to make sure it meets our criteria",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-17",
+      "text": "Public apps must comply with Marketplace terms and policies and meet all Marketplace review criteria.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "Your app must comply with the [Google Workspace Marketplace terms and policies]",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-18",
+      "text": "Enable the Marketplace SDK and create a store listing; have a website and logo for the listing.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "Create a store listing",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
     },
     {
       "id": "c-19",
-      "text": "A test account must be provided to Google's review team if requested features require it.",
+      "text": "App review typically takes several days, depending on recent submissions and how much additional work is needed.",
+      "evidence": "unverified",
+      "sourceId": "src-6",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
+    },
+    {
+      "id": "c-20",
+      "text": "If the review team approves the app, it is automatically published and a notification email is sent.",
+      "evidence": "unverified",
+      "sourceId": "src-6",
+      "checkedAt": "2026-12-05T15:34:15.425Z"
+    },
+    {
+      "id": "c-finding-1",
+      "text": "Apps that request sensitive or restricted scopes must complete Google's brand verification in addition to the scope requirements.",
       "evidence": "sourced",
-      "sourceId": "src-5",
-      "quote": "If the app interacts with features that are available to users or paid users, a test account on the developer's system is provided for Google's review team.",
-      "checkedAt": "2026-12-05T14:13:05.186Z"
+      "sourceId": "src-9",
+      "quote": "Apps requesting access to sensitive or restricted scopes must complete the following requirements in addition to Brand Verification Requirements",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
+    },
+    {
+      "id": "c-finding-2",
+      "text": "Apps that request restricted scopes must pass a security assessment, and repeat it every year.",
+      "evidence": "sourced",
+      "sourceId": "src-9",
+      "quote": "Apps requesting access to restricted scopes must meet the additional requirement of secure data handling by submitting to an annual security assessment",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
     }
   ],
   "sources": [
@@ -310,20 +430,26 @@
     },
     {
       "id": "src-6",
-      "url": "https://developers.google.com/workspace/add-ons/concepts/workspace-scopes",
-      "title": "Scopes  |  Google Workspace add-ons  |  Google for Developers",
+      "url": "https://developers.google.com/workspace/marketplace/about-app-review",
+      "title": "App review process and requirements for the Google Workspace Marketplace | Google for Developers",
       "kind": "official"
     },
     {
       "id": "src-7",
-      "url": "https://developers.google.com/workspace/marketplace/about-app-review",
-      "title": "App review process and requirements for the Google Workspace Marketplace | Google for Developers",
+      "url": "https://knowledge.workspace.google.com/marketplace/evaluate-a-google-workspace-marketplace-app",
+      "title": "Evaluate a Google Workspace Marketplace app | Google Workspace Help",
       "kind": "official"
     },
     {
       "id": "src-8",
       "url": "https://developers.google.com/workspace/marketplace/how-to-publish",
       "title": "Publish apps to the Google Workspace Marketplace | Google for Developers",
+      "kind": "official"
+    },
+    {
+      "id": "src-9",
+      "url": "https://support.google.com/cloud/answer/13464321",
+      "title": "Verification requirements - Google Cloud Platform Console Help",
       "kind": "official"
     }
   ],
@@ -1246,64 +1372,16 @@
         "inputs": []
       }
     ],
-    "checkedAt": "2026-12-05T14:13:05.185Z"
+    "checkedAt": "2026-12-05T15:34:12.837Z"
   },
   "probes": [
     {
-      "id": "p-docs-4",
-      "name": "docs_reachable",
-      "target": "https://developers.google.com/workspace/marketplace/about-app-review.md.txt",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:13:03.345Z"
-    },
-    {
-      "id": "p-docs-3",
-      "name": "docs_reachable",
-      "target": "https://developers.google.com/workspace/gmail/api/auth/scopes",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:13:03.787Z"
-    },
-    {
-      "id": "p-docs-5",
-      "name": "docs_reachable",
-      "target": "https://developers.google.com/workspace/add-ons/concepts/workspace-scopes",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:13:03.933Z"
-    },
-    {
-      "id": "p-docs-2",
-      "name": "docs_reachable",
-      "target": "https://developers.google.com/identity/protocols/oauth2/scopes",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:13:04.345Z"
-    },
-    {
       "id": "p-docs-6",
-      "name": "docs_reachable",
-      "target": "https://developers.google.com/workspace/marketplace/about-app-review",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:13:04.797Z"
-    },
-    {
-      "id": "p-docs-1",
-      "name": "docs_reachable",
-      "target": "https://developers.google.com/workspace/gmail/api/guides/handle-errors",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:13:04.833Z"
-    },
-    {
-      "id": "p-docs-7",
       "name": "docs_reachable",
       "target": "https://developers.google.com/workspace/marketplace/how-to-publish",
       "ok": true,
       "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:13:05.073Z"
+      "ranAt": "2026-12-05T15:34:12.612Z"
     },
     {
       "id": "p-composio",
@@ -1311,13 +1389,53 @@
       "target": "https://backend.composio.dev/api/v3.1/toolkits/gmail",
       "ok": true,
       "observation": "Composio manages auth for gmail (OAUTH2), 61 tools",
-      "ranAt": "2026-12-05T14:13:05.185Z"
+      "ranAt": "2026-12-05T15:34:12.837Z"
+    },
+    {
+      "id": "p-docs-5",
+      "name": "docs_reachable",
+      "target": "https://knowledge.workspace.google.com/marketplace/evaluate-a-google-workspace-marketplace-app",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T15:34:12.894Z"
+    },
+    {
+      "id": "p-docs-3",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T15:34:12.988Z"
+    },
+    {
+      "id": "p-docs-1",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/gmail/api/guides/handle-errors",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T15:34:13.337Z"
+    },
+    {
+      "id": "p-docs-4",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/workspace/marketplace/about-app-review",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T15:34:13.447Z"
+    },
+    {
+      "id": "p-docs-2",
+      "name": "docs_reachable",
+      "target": "https://developers.google.com/identity/protocols/oauth2/scopes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T15:34:14.543Z"
     }
   ],
   "meta": {
     "mode": "curated",
-    "generatedAt": "2026-12-05T14:13:05.190Z",
-    "model": "gemini:gemini-3.5-flash",
-    "humanVerified": false
+    "generatedAt": "2026-12-05T15:34:15.433Z",
+    "model": "nvidia:minimaxai/minimax-m3.1-flash",
+    "humanVerified": true
   }
 }

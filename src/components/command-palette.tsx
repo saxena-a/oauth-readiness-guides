@@ -68,7 +68,8 @@ export function CommandPalette() {
   }, [open]);
 
   const trimmed = query.trim();
-  const matches = rankGuides(guides, trimmed);
+  const allMatches = rankGuides(guides, trimmed, Number.POSITIVE_INFINITY);
+  const matches = allMatches.slice(0, 8);
   const exact = matches.some((guide) => guide.name.toLowerCase() === trimmed.toLowerCase());
   const items: Item[] = [
     ...matches.map((guide): Item => ({ kind: "guide", guide })),
@@ -173,16 +174,9 @@ export function CommandPalette() {
           ))}
         </ul>
 
-        <p aria-live="polite" className="sr-only">
-          {load === "loading" ? "Loading guides" : `${items.length} results`}
-        </p>
         <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-xs text-zinc-500">
-          <span>
-            {load === "loading"
-              ? "Loading guides…"
-              : load === "failed"
-                ? "Guides could not be loaded. Close and reopen to retry."
-                : `${guides.length} guides`}
+          <span aria-live="polite">
+            {paletteStatus(load, trimmed, allMatches.length, guides.length)}
           </span>
           <span className="hidden gap-3 sm:flex">
             <span>↑↓ to move</span>
@@ -240,6 +234,15 @@ function ItemRow({ item }: { item: Item }) {
       <span className="text-xs text-zinc-500">{item.hint}</span>
     </>
   );
+}
+
+// One status line, shown and announced, so the counts can never disagree.
+function paletteStatus(load: Load, query: string, matched: number, total: number): string {
+  if (load === "loading" || load === "idle") return "Loading guides…";
+  if (load === "failed") return "Guides could not be loaded. Close and reopen to retry.";
+  if (query === "") return `${total} guides · type to search`;
+  if (matched === 0) return `No guide for “${query}” yet`;
+  return `${matched} of ${total} guides match`;
 }
 
 function itemKey(item: Item): string {

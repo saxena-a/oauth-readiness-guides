@@ -2,8 +2,8 @@
 
 Look up any app and learn how long it takes to get its OAuth app working in dev and approved for production: the steps, who does each one, what can block approval, and which facts are tested, sourced or uncertain. Submit an app that is not in the library and an agent researches its official docs and writes a shareable guide live.
 
-**Live:** `https://<your-deployment>.vercel.app` (placeholder)
-**MCP server:** `https://<your-deployment>.vercel.app/api/mcp`
+**Live:** https://oauth-readiness-guides-beta.vercel.app
+**MCP server:** `https://oauth-readiness-guides-beta.vercel.app/api/mcp` (setup: https://oauth-readiness-guides-beta.vercel.app/mcp)
 
 ## The problem
 
@@ -90,7 +90,7 @@ The seed prints difficulty and reasons, both timelines with their basis, evidenc
 The site serves a stateless MCP server at `/api/mcp` with `list_guides`, `get_guide` and `generate_guide`.
 
 ```bash
-claude mcp add --transport http oauth-readiness https://<your-deployment>.vercel.app/api/mcp
+claude mcp add --transport http oauth-readiness https://oauth-readiness-guides-beta.vercel.app/api/mcp
 ```
 
 In Claude.ai or Claude Desktop, add it as a custom connector (Customize → Connectors → Add custom connector, no sign-in). VS Code with Copilot and other clients take the same URL as an HTTP server; the site's `/mcp` page has verified setup for each. `generate_guide` follows the same per-IP limit and lock as the website.
@@ -107,7 +107,7 @@ Vitest covers the evidence rules (quote matching, probe upgrades, URL allowlist,
 
 - **Nothing is set up for you.** Probes stop where credentials start: the agent never creates an OAuth app, submits a review or logs in. "Tested" means an endpoint or page responded as described, not that a full flow was completed.
 - **Durations are mostly estimates.** Providers rarely publish review times; a duration is `sourced` only when a cited quote states it.
-- **Manual verification is a format, not yet a body of work.** The pipeline merges `data/verification/*.json`, but no records are committed yet.
+- **Manual verification is source checks so far, not hands-on.** Slack and Gmail have records in `data/verification/` that add quote-matched findings from official pages, score new rubric gates and reject a misattributed duration; see [VERIFICATION.md](VERIFICATION.md). No setup step has been performed on a real account yet, so no claim is `tested` by a person.
 - **Quote matching is literal.** Source pages arrive as Markdown, so a correct quote of the visible text can miss when the page has markup or curly quotes inside the sentence (`**development workspace**`). Those claims show as unverified even though the page says it; Notion and Slack are most affected.
 - **Large toolkits.** Composio lists every tool, so a guide like GitHub's (984 tools) is several hundred KB.
 - **Model variance.** Guides differ between runs and providers. Evidence levels make weak runs visible but do not prevent them.

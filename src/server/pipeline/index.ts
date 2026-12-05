@@ -7,6 +7,7 @@ import { normalizeAppInput, type AppInput, type AppInputError } from "@/lib/slug
 import { getGuide, saveGeneratedGuide } from "@/server/store/guides";
 import { acquireLock, releaseLock } from "@/server/store/lock";
 import { loadVerificationRecord } from "@/server/store/verification";
+import { fetchFindingSources } from "./finding-sources";
 import { confirmImages, findDocImages } from "./doc-images";
 import { extractGuide } from "./extract";
 import { planProbes, startProbes, type ProbeOutcome } from "./probe";
@@ -138,13 +139,15 @@ async function* generate(input: AppInput, options: PipelineOptions): AsyncGenera
 
   yield stage("verify", "start", "Matching quotes to sources");
   const probes = outcomes.map((outcome) => outcome.probe);
+  const record = await loadVerificationRecord(app.value.slug);
+  const allSources = [...sources.value, ...(await fetchFindingSources(record, sources.value))];
   const verified = verifyExtraction({
     slug: app.value.slug,
     extraction,
-    sources: sources.value,
+    sources: allSources,
     probes,
     images: await confirming,
-    record: await loadVerificationRecord(app.value.slug),
+    record,
     now: now(),
   });
   yield stage("verify", "done", evidenceSummary(verified.claims));
@@ -183,7 +186,7 @@ async function* generate(input: AppInput, options: PipelineOptions): AsyncGenera
     gotchas: verified.gotchas,
     uncertainties: [...new Set([...verified.uncertainties, ...score.uncertainties])],
     claims: verified.claims,
-    sources: publicSources(sources.value),
+    sources: publicSources(allSources),
     images: verified.images,
     composio: outcomes.find((outcome) => outcome.composio !== undefined)?.composio ?? null,
     probes,

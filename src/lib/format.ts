@@ -19,11 +19,39 @@ export const PROBE_LABELS: Record<Probe["name"], string> = {
   composio_managed: "Composio managed auth",
 };
 
+const MINUTES_PER: Record<Duration["unit"], number> = {
+  minutes: 1,
+  hours: 60,
+  days: 60 * 24,
+  weeks: 60 * 24 * 7,
+};
+
+// Keeps the unit the duration was written in and steps up only when the number is
+// unreadably large, so "604800 minutes" reads "60 weeks". No value is invented.
+const STEP_UP: Partial<Record<Duration["unit"], { limit: number; next: Duration["unit"] }>> = {
+  minutes: { limit: 180, next: "hours" },
+  hours: { limit: 72, next: "days" },
+  days: { limit: 21, next: "weeks" },
+};
+
 export function formatDuration(duration: Duration): string {
-  const range =
-    duration.min === duration.max ? `${duration.min}` : `${duration.min}–${duration.max}`;
-  const unit = duration.max === 1 ? duration.unit.replace(/s$/, "") : duration.unit;
-  return `${range} ${unit}`;
+  if (duration.max <= 0) return "Not estimated";
+  let unit = duration.unit;
+  let step = STEP_UP[unit];
+  while (
+    step !== undefined &&
+    (duration.max * MINUTES_PER[duration.unit]) / MINUTES_PER[unit] > step.limit
+  ) {
+    unit = step.next;
+    step = STEP_UP[unit];
+  }
+  const scale = MINUTES_PER[duration.unit] / MINUTES_PER[unit];
+  const round = (value: number) => Math.round(value * scale * 10) / 10;
+  const low = round(duration.min);
+  const high = round(duration.max);
+  const range = low === 0 ? `Up to ${high}` : low === high ? `${high}` : `${low}–${high}`;
+  const label = high === 1 ? unit.replace(/s$/, "") : unit;
+  return `${range} ${label}`;
 }
 
 export function formatBasis(duration: Duration): string {

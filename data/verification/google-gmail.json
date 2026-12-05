@@ -1,0 +1,25 @@
+{
+  "slug": "google-gmail",
+  "verifiedBy": "Aryan Saxena (official-source check)",
+  "date": "2026-12-05",
+  "entries": [
+    {
+      "title": "Brand verification comes first",
+      "finding": "Apps that request sensitive or restricted scopes must complete Google's brand verification in addition to the scope requirements.",
+      "sourceUrl": "https://support.google.com/cloud/answer/13464321",
+      "quote": "Apps requesting access to sensitive or restricted scopes must complete the following requirements in addition to Brand Verification Requirements",
+      "gate": "businessVerification"
+    },
+    {
+      "title": "Restricted scopes need an annual security assessment",
+      "finding": "Apps that request restricted scopes must pass a security assessment, and repeat it every year.",
+      "sourceUrl": "https://support.google.com/cloud/answer/13464321",
+      "quote": "Apps requesting access to restricted scopes must meet the additional requirement of secure data handling by submitting to an annual security assessment",
+      "gate": "securityAssessment"
+    },
+    {
+      "rejectsQuote": "App review typically takes several days.",
+      "reason": "\"App review typically takes several days\" describes Google Workspace Marketplace listing review, not OAuth app verification, so it does not support the production time. None of the Google pages checked states how long OAuth verification or the security assessment takes."
+    }
+  ]
+}

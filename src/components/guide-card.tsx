@@ -3,7 +3,8 @@ import { formatDuration } from "@/lib/format";
 import type { Duration } from "@/lib/schema";
 import type { GuideSummaryView } from "@/lib/guide-summary";
 import { DifficultyMeter } from "./difficulty-meter";
-import { EvidenceBar } from "./evidence-summary";
+import { EvidenceBar, EvidenceLegend } from "./evidence-summary";
+import { Badge } from "./badge";
 import { Monogram } from "./monogram";
 
 export function GuideCard({ guide }: { guide: GuideSummaryView }) {
@@ -52,7 +53,13 @@ export function GuideCard({ guide }: { guide: GuideSummaryView }) {
           </dd>
         </div>
       </dl>
-      <EvidenceBar counts={guide.evidence} />
+      <div className="space-y-2">
+        <EvidenceBar counts={guide.evidence} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <EvidenceLegend counts={guide.evidence} />
+          {guide.humanVerified ? <Badge tone="good">Human-checked</Badge> : null}
+        </div>
+      </div>
     </li>
   );
 }

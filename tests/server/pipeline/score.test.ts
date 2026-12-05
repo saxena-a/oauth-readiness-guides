@@ -23,6 +23,7 @@ function rubric(overrides: Partial<Rubric> = {}): Rubric {
     businessVerification: no,
     securityAssessment: no,
     noSelfServe: no,
+    marketplaceLimits: no,
     ...overrides,
   };
 }
@@ -121,5 +122,12 @@ describe("scoreGuide production time", () => {
       productionTime: { min: 3, max: 5, unit: "days", basis: "sourced", claimIds: ["c-1"] },
     });
     expect(result.productionTime).toEqual({ min: 3, max: 5, unit: "days", basis: "sourced" });
+  });
+  it("scores the marketplace rate limit gate set by a verification finding", () => {
+    const result = score({ marketplaceLimits: { value: true, claimIds: ["c-1"] } });
+    expect(result.difficulty).toBe(2);
+    expect(result.difficultyReasons[0]).toContain(
+      "Usable production rate limits require marketplace approval",
+    );
   });
 });

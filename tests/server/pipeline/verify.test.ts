@@ -207,7 +207,7 @@ describe("durations", () => {
     const sourced = verify({
       extraction: {
         ...base,
-        devTime: { ...base.devTime, basis: "sourced", claimIds: ["m-create"] },
+        devTime: { min: 1, max: 24, unit: "hours", basis: "sourced", claimIds: ["m-ttl"] },
       },
     });
     expect(sourced.devTime.basis).toBe("sourced");
@@ -216,6 +216,32 @@ describe("durations", () => {
       extraction: { ...base, devTime: { ...base.devTime, basis: "sourced", claimIds: [] } },
     });
     expect(unsupported.devTime.basis).toBe("estimate");
+  });
+
+  it("treats a duration as an estimate when no supporting quote states it", () => {
+    const base = extraction();
+    const converted = verify({
+      extraction: {
+        ...base,
+        // "24 hours" in the quote does not support a figure the model converted to minutes.
+        productionTime: {
+          min: 1440,
+          max: 1440,
+          unit: "minutes",
+          basis: "sourced",
+          claimIds: ["m-ttl"],
+        },
+      },
+    });
+    expect(converted.productionTime.basis).toBe("estimate");
+
+    const unrelated = verify({
+      extraction: {
+        ...base,
+        productionTime: { min: 1, max: 2, unit: "days", basis: "sourced", claimIds: ["m-create"] },
+      },
+    });
+    expect(unrelated.productionTime.basis).toBe("estimate");
   });
 
   it("orders min and max and clamps negatives", () => {
@@ -298,6 +324,85 @@ describe("manual record merge", () => {
     });
     expect(result.humanVerified).toBe(false);
     expect(result.claims[0]?.evidence).toBe("sourced");
+  });
+});
+
+describe("verification findings and rejections", () => {
+  const record = (entries: VerificationRecord["entries"]): VerificationRecord => ({
+    slug: "linear",
+    verifiedBy: "tester",
+    date: "2026-12-06",
+    entries,
+  });
+  const finding = {
+    title: "Admin scope is reviewed",
+    finding: "Apps that request the admin scope must be reviewed by Linear.",
+    sourceUrl: "https://developers.linear.app/docs/oauth/authentication",
+    quote: "Apps that request admin scope must be reviewed.",
+    gate: "productionReview",
+  } as const;
+
+  it("adds a sourced claim, a gotcha and the gate when the quote is on the cited page", () => {
+    const result = verify({ record: record([finding]) });
+    expect(result.claims.at(-1)).toEqual({
+      id: "c-finding-1",
+      text: finding.finding,
+      evidence: "sourced",
+      sourceId: "src-1",
+      quote: finding.quote,
+      checkedAt: "2026-12-06T00:00:00.000Z",
+    });
+    expect(result.gotchas.at(-1)).toMatchObject({
+      title: finding.title,
+      claimIds: ["c-finding-1"],
+    });
+    expect(result.rubric.productionReview).toEqual({ value: true, claimIds: ["c-finding-1"] });
+    expect(result.humanVerified).toBe(true);
+  });
+
+  it("keeps a finding unverified and unscored when its quote is not on the page", () => {
+    const result = verify({
+      record: record([{ ...finding, quote: "Every app is reviewed within two days." }]),
+    });
+    expect(result.claims.at(-1)?.evidence).toBe("unverified");
+    expect(result.rubric.productionReview.value).not.toBe(true);
+    expect(result.uncertainties.at(-1)).toContain("could not be matched to its source");
+  });
+
+  it("keeps a finding unverified when its page was never fetched", () => {
+    const result = verify({
+      record: record([{ ...finding, sourceUrl: "https://linear.app/elsewhere" }]),
+    });
+    expect(result.claims.at(-1)).toMatchObject({ evidence: "unverified" });
+    expect(result.claims.at(-1)).not.toHaveProperty("sourceId");
+  });
+
+  it("downgrades a rejected quote and the sourced duration that rested on it", () => {
+    const base = extraction();
+    const result = verify({
+      extraction: {
+        ...base,
+        productionTime: { ...base.productionTime, basis: "sourced", claimIds: ["m-create"] },
+      },
+      record: record([
+        {
+          rejectsQuote: "create an oauth2 application",
+          reason: "This sentence is about creating the app, not about review time.",
+        },
+      ]),
+    });
+    expect(result.claims[0]).toMatchObject({ id: "c-1", evidence: "unverified" });
+    expect(result.claims[0]).not.toHaveProperty("quote");
+    expect(result.productionTime.basis).toBe("estimate");
+    expect(result.uncertainties).toContain(
+      "Checked by a person: This sentence is about creating the app, not about review time.",
+    );
+  });
+
+  it("reports a rejection that matches no claim instead of ignoring it", () => {
+    const result = verify({ record: record([{ rejectsQuote: "no such words", reason: "x" }]) });
+    expect(result.uncertainties.at(-1)).toContain("did not match any claim");
+    expect(result.humanVerified).toBe(false);
   });
 });
 

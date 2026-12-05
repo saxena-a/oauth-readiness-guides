@@ -207,7 +207,16 @@ export type GuideApp = z.infer<typeof AppSchema>;
 export type GuideMeta = z.infer<typeof GuideMetaSchema>;
 export type Guide = z.infer<typeof GuideSchema>;
 
-const VerificationEntrySchema = z
+export const RubricGateSchema = z.enum([
+  "productionReview",
+  "businessVerification",
+  "securityAssessment",
+  "noSelfServe",
+  "marketplaceLimits",
+]);
+
+// A person tried a step or checked a claim hands-on: the only route to "tested".
+const CheckEntrySchema = z
   .strictObject({
     claimId: IdSchema.optional(),
     stepId: IdSchema.optional(),
@@ -220,6 +229,25 @@ const VerificationEntrySchema = z
     path: ["claimId"],
   });
 
+// A person found a fact the pipeline missed. It counts as sourced only if the quote
+// is found on the fetched official page; a gate is scored only then.
+const FindingEntrySchema = z.strictObject({
+  title: TextSchema,
+  finding: TextSchema,
+  sourceUrl: z.url({ protocol: /^https$/ }),
+  quote: TextSchema,
+  gate: RubricGateSchema.optional(),
+});
+
+// A person judged that a quote does not support what the pipeline used it for.
+// It can only lower evidence: matching claims become unverified.
+const RejectEntrySchema = z.strictObject({
+  rejectsQuote: TextSchema,
+  reason: TextSchema,
+});
+
+const VerificationEntrySchema = z.union([FindingEntrySchema, RejectEntrySchema, CheckEntrySchema]);
+
 export const VerificationRecordSchema = z.strictObject({
   slug: SlugSchema,
   verifiedBy: TextSchema,
@@ -228,3 +256,5 @@ export const VerificationRecordSchema = z.strictObject({
 });
 
 export type VerificationRecord = z.infer<typeof VerificationRecordSchema>;
+export type VerificationEntry = VerificationRecord["entries"][number];
+export type RubricGate = z.infer<typeof RubricGateSchema>;
