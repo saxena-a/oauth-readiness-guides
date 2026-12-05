@@ -43,7 +43,7 @@ export function JourneyMap({
             {lane.label}
             <span className="ml-1 text-zinc-400">{effortLabel(lane.steps)}</span>
           </p>
-          <ol className="relative flex snap-x gap-2 overflow-x-auto pb-1">
+          <ol className="relative flex min-w-0 snap-x gap-2 overflow-x-auto pb-1">
             {lane.steps.map((step, index) => (
               <li key={step.id} className="flex shrink-0 snap-start items-center gap-2">
                 {index === 0 ? null : <span aria-hidden="true" className="h-px w-4 bg-zinc-300" />}

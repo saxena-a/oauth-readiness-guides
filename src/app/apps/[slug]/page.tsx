@@ -62,7 +62,7 @@ export default async function GuidePage({ params }: PageProps<"/apps/[slug]">) {
           </Suspense>
         </div>
       </aside>
-      <article className="min-w-0 space-y-12">
+      <article className="min-w-0 space-y-12 [overflow-wrap:anywhere]">
         <header className="space-y-5">
           <nav aria-label="Breadcrumb">
             <ol className="flex items-center gap-1.5 text-sm text-zinc-500">

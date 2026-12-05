@@ -24,15 +24,17 @@ export function EvidencePanel({ claims, sources }: Pick<Guide, "claims" | "sourc
               <li
                 key={claim.id}
                 id={`claim-${claim.id}`}
-                className="grid scroll-mt-20 gap-1 px-5 py-3 text-sm target:bg-amber-50 sm:grid-cols-[4.5rem_1fr]"
+                className="grid scroll-mt-32 gap-x-4 gap-y-1.5 px-5 py-3 text-sm target:bg-amber-50 sm:grid-cols-[7.5rem_minmax(0,1fr)]"
               >
                 <div className="flex items-start gap-2 sm:flex-col sm:gap-1">
                   <span className="font-mono text-xs text-zinc-400">{claim.id}</span>
                   <EvidenceBadge evidence={claim.evidence} />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <p className="text-zinc-900">{claim.text}</p>
-                  {claim.quote ? <p className="text-zinc-500 italic">“{claim.quote}”</p> : null}
+                  <p className="text-zinc-900 [overflow-wrap:anywhere]">{claim.text}</p>
+                  {claim.quote ? (
+                    <p className="text-zinc-500 italic [overflow-wrap:anywhere]">“{claim.quote}”</p>
+                  ) : null}
                   {source ? (
                     <a
                       href={source.url}
