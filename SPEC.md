@@ -157,7 +157,7 @@ Events streamed to the client as SSE JSON lines:
    - `oidc_discovery`: `/.well-known/openid-configuration` on the provider's auth host.
    - `authorize_endpoint`: GET the extracted authorize URL with `client_id=probe_invalid`, `response_type=code`, `redirect_uri=https://example.com/callback`. Record status and a 300 character excerpt of how the provider rejects it. Never submit credentials.
    - `composio_managed` (only if `COMPOSIO_API_KEY` is set): look up the toolkit's managed auth schemes via the Composio API (`GET /api/v3.1/toolkits/{slug}`), then list its tools (`GET /api/v3.1/tools?toolkit_slug=…`, 100 per page, at most 10 pages, deprecated tools skipped) into `guide.composio`. Tool descriptions are third-party text: Markdown stripped, capped at 400 characters, rendered as plain text and never sent to the model. A 401 or 403 is reported as a key permission problem.
-5. **verify**: deterministic. Quote matching downgrades unsupported claims. Claims about endpoints confirmed by probes become `tested` with `testedBy: "probe"`. Invalid references and invented URLs are removed. Merge `data/verification/{slug}.json` if present (see section 12). A duration keeps `basis: "sourced"` only if a surviving supporting quote states its upper bound and unit. Screenshots chosen by the model are confirmed in parallel with the probes through `safe-fetch`'s image mode; only confirmed candidates from known sources are kept, at most 2 per step, renumbered `img-N`. Unknown image ids are dropped.
+5. **verify**: deterministic. Quote matching downgrades unsupported claims; before matching, whitespace, case, Markdown emphasis and link syntax, and curly quotes are normalized on both quote and source, and nothing else. Claims about endpoints confirmed by probes become `tested` with `testedBy: "probe"`. Invalid references and invented URLs are removed. Merge `data/verification/{slug}.json` if present (see section 12). A duration keeps `basis: "sourced"` only if a surviving supporting quote states its upper bound and unit. Screenshots chosen by the model are confirmed in parallel with the probes through `safe-fetch`'s image mode; only confirmed candidates from known sources are kept, at most 2 per step, renumbered `img-N`. Unknown image ids are dropped.
 6. **score**: deterministic rubric, never from the model:
    - start at 1
    - +1 production requires provider review or approval
@@ -165,6 +165,7 @@ Events streamed to the client as SSE JSON lines:
    - +1 security assessment or paid audit required
    - +1 no self-serve path (partner program or gated access)
    - +1 usable production rate limits require marketplace approval (set only by a verification finding, never by the model)
+   - a claim satisfies at most one gate; the security assessment gate needs a claim (its quote when it has one) that names an assessment, audit or penetration test, so a review that includes a security review counts only as review. When several claims back a gate, the best-evidenced one is cited.
    - cap at 5. Labels 1 Instant, 2 Easy, 3 Moderate, 4 Hard, 5 Gated. Each increment adds a reason string linked to its claim.
      If production time is unsourced, fill from a per-tier default table marked `basis: "estimate"`.
 7. **save**: generated guides to Redis (`guide:{slug}`, added to `guides:index`, summary written to the `guides:summaries` hash in the same transaction), release lock, emit `done`. Summaries missing for older guides are backfilled on first listing. Routes invalidate the cached list and that guide after a new save.
@@ -238,12 +239,13 @@ Model calls (`src/server/llm/model.ts`):
 { slug, verifiedBy, date, entries: Entry[] }
 Entry =
   | { claimId?, stepId?, observed, matches: boolean, correction?: string }   // hands-on check
-  | { title, finding, sourceUrl (https), quote, gate?: RubricGate }          // source check: adds a claim
+  | { title, finding, sourceUrl (https), quote, gate?: RubricGate, answers?: string[][] }  // source check: adds a claim
   | { rejectsQuote, reason }                                                 // source check: removes support
 RubricGate = productionReview | businessVerification | securityAssessment | noSelfServe | marketplaceLimits
 ```
 
 - A hands-on check is the only way a person makes a claim `tested` (`testedBy: "manual"`).
 - A finding's page is fetched through `safe-fetch` at seed time. The finding becomes a `sourced` claim (and a gotcha) only if its quote matches that page by the usual rule; only then is its gate scored. Otherwise it is `unverified` and listed as an open question.
+- `answers` lists word sets; once the finding is sourced, an open question containing every word of one set is removed.
 - A rejection downgrades every claim whose quote contains the text to `unverified`, and durations re-check their basis. It can only lower evidence.
 - Records are applied by re-running the pipeline (`pnpm seed`); guide JSON is never edited by hand.

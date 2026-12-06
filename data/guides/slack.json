@@ -1,113 +1,162 @@
 {
   "version": 1,
-  "app": { "name": "Slack", "slug": "slack", "website": "https://slack.dev" },
+  "app": { "name": "Slack", "slug": "slack", "website": "https://slack.com" },
   "summary": {
-    "verdict": "You can complete a development integration within an hour by creating a development workspace and configuring your Slack app. For commercial distribution, apps must be submitted to the Slack Marketplace for security review.",
-    "difficulty": 4,
-    "difficultyLabel": "Hard",
+    "verdict": "Developers can build a test connection with their own account, but production distribution beyond development and testing requires the Slack Marketplace review and security process. Commercially distributed apps outside the Marketplace face reduced conversations.history and conversations.replies limits, so plan for Marketplace approval before broad use.",
+    "difficulty": 3,
+    "difficultyLabel": "Moderate",
     "difficultyReasons": [
-      "Production requires provider review or approval (claim c-7, sourced)",
-      "A security assessment or paid audit is required (claim c-7, sourced)",
+      "Production requires provider review or approval (claim c-12, sourced)",
       "Usable production rate limits require marketplace approval (claim c-finding-1, sourced)"
     ],
-    "devTime": { "min": 15, "max": 60, "unit": "minutes", "basis": "estimate" },
-    "productionTime": { "min": 2, "max": 6, "unit": "weeks", "basis": "estimate" },
+    "devTime": { "min": 1, "max": 1, "unit": "hours", "basis": "estimate" },
+    "productionTime": { "min": 1, "max": 2, "unit": "weeks", "basis": "estimate" },
     "reviewRequired": true,
     "composioManaged": true
   },
   "oauth": {
     "pkce": null,
     "refreshTokens": null,
-    "scopesDocUrl": "https://docs.slack.dev/legacy/legacy-authentication/legacy-oauth-scopes",
-    "redirectUriRules": "A redirect_uri can be passed as a query parameter in the authorization URL or added in the app's configuration on api.slack.com/apps under OAuth and Permissions.",
-    "claimIds": ["c-3", "c-4", "c-5", "c-6", "c-13"]
+    "scopesDocUrl": "https://api.slack.com/docs/oauth-scopes",
+    "claimIds": []
   },
   "devTrack": [
     {
       "id": "s-dev-1",
-      "title": "Create development workspace and app",
-      "detail": "Set up a Slack development workspace with app installation permissions and create a new Slack app on api.slack.com/apps.",
+      "title": "Choose the least-privilege scopes your app needs",
+      "detail": "Scopes define what the app can access and which API methods it can call. Request them during installation through the OAuth flow.",
       "actor": "developer",
-      "effortMinutes": 10,
+      "url": "https://api.slack.com/scopes",
       "claimIds": ["c-1", "c-2"],
       "imageIds": []
     },
     {
       "id": "s-dev-2",
-      "title": "Determine OAuth scopes and configure redirect URL",
-      "detail": "Identify the API methods and events your app requires, select necessary scopes, and configure the Redirect URL under OAuth and Permissions in your app settings.",
+      "title": "Register a Slack app and configure OAuth permissions",
+      "detail": "Create the app in Slack, then add the selected scopes under OAuth & Permissions and save the changes.",
       "actor": "developer",
-      "effortMinutes": 15,
-      "claimIds": ["c-3", "c-5"],
+      "claimIds": ["c-3"],
       "imageIds": []
     },
     {
       "id": "s-dev-3",
-      "title": "Implement authorization redirect and token exchange",
-      "detail": "Redirect users to Slack's authorize URL passing required scopes, client ID, and state, then handle the callback to exchange the temporary code for an access token using oauth.v2.access.",
-      "actor": "agent",
-      "effortMinutes": 20,
-      "claimIds": ["c-4", "c-6", "c-13"],
+      "title": "Build the OAuth authorization request and installation flow",
+      "detail": "Implement a standard OAuth 2 flow, request the configured scopes, and complete the install with the developer's own account or test users.",
+      "actor": "developer",
+      "claimIds": ["c-3", "c-4"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-4",
+      "title": "Exchange and store the resulting token",
+      "detail": "Scopes are granted to the app's tokens when a user installs the app. Use the token to call only the APIs allowed by its scopes.",
+      "actor": "developer",
+      "claimIds": ["c-2", "c-4"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-5",
+      "title": "Test the connection and exercise the APIs",
+      "detail": "Make API calls with the installed token, verify the requested scopes work, and design request handling around the method's rate limit tier.",
+      "actor": "developer",
+      "url": "https://api.slack.com/apis/rate-limits",
+      "claimIds": ["c-5", "c-6", "c-7"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-6",
+      "title": "Handle rate limiting during testing",
+      "detail": "Slack returns HTTP 429 with a Retry-After header when a limit is exceeded. Wait for the indicated number of seconds before retrying.",
+      "actor": "developer",
+      "url": "https://api.slack.com/apis/rate-limits",
+      "claimIds": ["c-7", "c-8"],
       "imageIds": []
     }
   ],
   "productionTrack": [
     {
       "id": "s-prod-1",
-      "title": "Submit app for Slack Marketplace review",
-      "detail": "Ensure your app follows Slack Marketplace guidelines and submit it for review to enable commercial distribution without unlisted rate limits.",
+      "title": "Use the Slack Marketplace for commercial distribution",
+      "detail": "The updated terms confirm that the Slack Marketplace is the only appropriate channel for commercially distributing apps built with Slack APIs.",
       "actor": "developer",
-      "effortMinutes": 30,
-      "claimIds": ["c-7", "c-8", "c-9"],
+      "claimIds": ["c-12"],
       "imageIds": []
     },
     {
       "id": "s-prod-2",
-      "title": "Wait for Slack Marketplace security review and approval",
-      "detail": "Slack performs a security review and analyzes requested scopes relative to app functionality before approving Marketplace publication.",
-      "actor": "provider",
-      "claimIds": ["c-7"],
+      "title": "Submit the app for Marketplace review",
+      "detail": "Slack does not charge for Marketplace inclusion. Submit for review and meet the Marketplace guidelines.",
+      "actor": "developer",
+      "claimIds": ["c-12"],
+      "imageIds": []
+    },
+    {
+      "id": "s-prod-3",
+      "title": "Complete the security review and scope analysis",
+      "detail": "Before publication, Slack performs a security review and analyzes the scopes the app requests in light of its functionality.",
+      "actor": "developer",
+      "claimIds": ["c-12"],
+      "imageIds": []
+    },
+    {
+      "id": "s-prod-4",
+      "title": "Publish the approved app to the Marketplace",
+      "detail": "After passing review and security review, publish the app on the Slack Marketplace so any user can install it without the non-Marketplace restrictions.",
+      "actor": "developer",
+      "claimIds": ["c-12"],
       "imageIds": []
     }
   ],
   "requirements": [
     {
       "id": "r-1",
-      "item": "Development workspace with permissions to install apps",
+      "item": "App must request only the scopes it needs",
       "requiredFor": "dev",
-      "claimIds": ["c-1"]
+      "claimIds": ["c-1", "c-2"]
     },
     {
       "id": "r-2",
-      "item": "Slack app registration on api.slack.com/apps",
+      "item": "Scopes are granted to tokens when a user installs the app",
       "requiredFor": "dev",
       "claimIds": ["c-2"]
     },
     {
       "id": "r-3",
-      "item": "Slack Marketplace security review and approval for commercial distribution",
+      "item": "Commercial distribution must go through the Slack Marketplace",
       "requiredFor": "production",
-      "claimIds": ["c-7", "c-9"]
+      "claimIds": ["c-12"]
+    },
+    {
+      "id": "r-4",
+      "item": "Admin API scopes require installation by an Admin or Owner on the entire Enterprise org",
+      "requiredFor": "dev",
+      "claimIds": ["c-10"]
     }
   ],
   "gotchas": [
     {
       "id": "g-1",
-      "title": "Strict rate limits on unlisted commercial apps",
-      "detail": "Commercially distributed apps outside the Slack Marketplace face reduced rate limits of 1 request per minute and 15 objects per call on conversations.history and conversations.replies.",
-      "claimIds": ["c-10"]
+      "title": "Non-Marketplace commercial apps get lower conversation method limits",
+      "detail": "New non-Marketplace commercially distributed apps and new installations of existing apps are limited to 1 request per minute for conversations.history and conversations.replies, with a maximum and default limit of 15 objects.",
+      "claimIds": ["c-9", "c-11"]
     },
     {
       "id": "g-2",
-      "title": "Incompatible OAuth scope combinations",
-      "detail": "Certain OAuth scopes cannot be requested in combination with each other (such as requesting the bot scope with deprecated scopes like client), resulting in authorization errors.",
+      "title": "Custom apps are treated differently from commercial apps",
+      "detail": "For Custom apps, conversations.history and conversations.replies are limited to 50+ requests per minute, and the maximum and default limit parameter values are 1,000 objects.",
       "claimIds": ["c-11"]
     },
     {
       "id": "g-3",
-      "title": "HTTP 429 rate limit handling",
-      "detail": "Exceeding Web API rate limits returns an HTTP 429 status code with a Retry-After header indicating how many seconds to pause before retrying.",
+      "title": "Unlisted apps are for development and testing, not commercial distribution",
+      "detail": "The updated terms say unlisted apps are for development and testing—not large-scale or commercial distribution.",
       "claimIds": ["c-12"]
+    },
+    {
+      "id": "g-4",
+      "title": "Event subscriptions can be disabled after repeated failures",
+      "detail": "Event subscriptions may be limited and disabled when the app does not respond with HTTP 200 OK to at least 5% of event deliveries in the past 60 minutes.",
+      "claimIds": ["c-13"]
     },
     {
       "id": "g-finding-1",
@@ -123,114 +172,129 @@
     }
   ],
   "uncertainties": [
-    "The exact HTTPS URL for the token exchange endpoint is not explicitly provided in the sources (only referred to by method name oauth.v2.access).",
-    "Whether PKCE (Proof Key for Code Exchange) is supported or required is not stated in the sources.",
-    "Access token lifetime and refresh token mechanisms are not specified in the sources.",
-    "Business, publisher, or domain verification requirements are not mentioned in the sources.",
-    "Development and production review durations are not explicitly stated in the sources and are estimated."
+    "The sources do not state the OAuth authorization endpoint URL, token endpoint URL, or redirect URI rules.",
+    "The sources do not state whether PKCE is required or supported, or whether refresh tokens are issued or how long tokens last.",
+    "The sources do not state whether business verification is required for Marketplace publication.",
+    "The sources do not state whether self-serve publishing is allowed or a required human review period applies.",
+    "The sources do not state how to create the Slack app or the initial OAuth authorization request URL in the general installation flow; the described app-creation steps apply only to Enterprise Admin API scope installation.",
+    "The sources do not provide a stated duration for Marketplace review or security assessment, so the production time range is an estimate.",
+    "The sources do not state a duration for completing the development flow, so the development time range is an estimate.",
+    "The sources do not state whether the developer must use the same app registration for development and production, or whether separate app registrations are allowed.",
+    "The sources do not state the exact Marketplace submission UI or listing URL.",
+    "src-2 and src-7 describe OAuth scopes generally but do not provide a complete list of scopes required for a generic Slack connection; only example scopes and method mappings are shown.",
+    "The sources do not state which OAuth scope is required for the OAuth install flow itself, nor whether an empty scope set can complete installation.",
+    "The sources do not state whether an app can be published to the Marketplace without using conversations.history or conversations.replies.",
+    "\"A security assessment or paid audit is required\" was asserted, but its claim does not describe that requirement, so it was not scored."
   ],
   "claims": [
     {
       "id": "c-1",
-      "text": "Developers need a development workspace with permissions to install apps.",
+      "text": "Scopes are the permissions your Slack app requests in order to act.",
       "evidence": "sourced",
-      "sourceId": "src-3",
-      "quote": "Before we get started, ensure you have a development workspace with permissions to install apps.",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "sourceId": "src-7",
+      "quote": "Scopes are the permissions your Slack app requests in order to act.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-2",
-      "text": "Developers must create a new app if they have not already.",
-      "evidence": "unverified",
-      "sourceId": "src-3",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "text": "Scopes are granted to the app's tokens when a user installs the app, and the app can only do what its scopes allow.",
+      "evidence": "sourced",
+      "sourceId": "src-7",
+      "quote": "Scopes are granted to your app's [tokens](/authentication/tokens) when a user installs your app.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-3",
-      "text": "OAuth scopes grant permissions to perform functions like calling Web API methods and receiving Events API events.",
+      "text": "An app supporting Admin API endpoints must be created, have the admin.* scope added under OAuth & Permissions, and be installed through a standard OAuth 2 flow.",
       "evidence": "sourced",
-      "sourceId": "src-3",
-      "quote": "Scopes are used to grant your app permission to perform functions in Slack, such as calling Web API methods and receiving Events API events.",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "sourceId": "src-8",
+      "quote": "Create a new Slack app . Your app will need to be able to handle a standard OAuth 2 flow.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-4",
-      "text": "The OAuth authorization flow redirects to Slack passing required scopes, client ID, and state parameters.",
+      "text": "App developers specify desired scopes in the initial OAuth authorization request, and requested scopes are displayed to the user for approval.",
       "evidence": "sourced",
-      "sourceId": "src-3",
-      "quote": "In this step, we redirect to Slack and pass along our list of required scopes, client ID, and state as query parameters in the URL.",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "sourceId": "src-2",
+      "quote": "As an app developer, you specify your desired scopes in the initial [OAuth authorization request](/authentication).",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-5",
-      "text": "A redirect URL can be configured in the app settings on api.slack.com/apps under OAuth and Permissions.",
-      "evidence": "unverified",
-      "sourceId": "src-3",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "text": "Each Web API method is assigned a rate limit tier, and the Facts section of its reference documentation indicates the tier.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "The *Facts* section of each method's reference documentation will indicate its rate limit tier.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-6",
-      "text": "The temporary authorization code is exchanged for an access token by calling the oauth.v2.access API method.",
-      "evidence": "unverified",
-      "sourceId": "src-3",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "text": "The app's requests to the Web API are evaluated per method, per workspace, with rate limit windows per minute.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "Your app's requests to the [Web API](https://docs.slack.dev/apis/web-api/) are evaluated per method, per workspace.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-7",
-      "text": "Slack performs a security review and scope analysis before an app is published on the Marketplace.",
+      "text": "Exceeding a rate limit returns HTTP 429 Too Many Requests and a Retry-After header containing the number of seconds until retry.",
       "evidence": "sourced",
-      "sourceId": "src-7",
-      "quote": "before an app can be published on the Marketplace, we perform a security review and analyze the scopes that an application requests in light of its functionality.",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "sourceId": "src-1",
+      "quote": "Slack will return a `HTTP 429 Too Many Requests` error, and a `Retry-After` HTTP header containing the number of seconds until you can retry.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-8",
-      "text": "Slack does not charge for Marketplace inclusion and allows developers meeting guidelines to submit for review.",
-      "evidence": "unverified",
-      "sourceId": "src-7",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "text": "The app should wait for the indicated number of seconds before retrying the same request or continuing to use the method for that workspace.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "By evaluating the `Retry-After` header you can wait for the indicated number of seconds before retrying the same request",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-9",
-      "text": "The Slack Marketplace is the required channel for commercially distributing Slack API apps.",
-      "evidence": "unverified",
-      "sourceId": "src-7",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "text": "The rate limits for conversations.history and conversations.replies change from Tier 3 to Tier 1 for commercially distributed apps not approved for the Slack Marketplace.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "The rate limits for both the `conversations.history` and `conversations.replies` API methods are changing from `Tier 3` to `Tier 1`",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-10",
-      "text": "Commercially distributed apps outside the Marketplace face reduced rate limits on conversation history and replies endpoints.",
+      "text": "An app requesting an admin.* scope must be installed by an Admin or Owner of an Enterprise organization and on the entire org, not an individual workspace.",
       "evidence": "sourced",
-      "sourceId": "src-7",
-      "quote": "This rate limit reduction will apply only to applications that are commercially distributed outside of the Marketplace (also called “unlisted” apps).",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "sourceId": "src-8",
+      "quote": "The app requesting this scope **must** be installed by an ***Admin or Owner*** of an Enterprise organization.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-11",
-      "text": "Certain OAuth scopes cannot be requested in combination with each other.",
-      "evidence": "unverified",
-      "sourceId": "src-5",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "text": "For Custom apps, conversations.history and conversations.replies are limited to 50+ requests per minute with maximum and default limit parameter values of 1,000 objects.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "For Custom apps, the `conversations.history` and `conversations.replies` API methods are limited to 50+ requests per minute.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-12",
-      "text": "Exceeding rate limits returns an HTTP 429 status code with a Retry-After header.",
-      "evidence": "unverified",
-      "sourceId": "src-2",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "text": "The Slack Marketplace is the only appropriate channel for commercially distributing apps built with Slack APIs; before publication Slack performs a security review and analyzes requested scopes.",
+      "evidence": "sourced",
+      "sourceId": "src-4",
+      "quote": "Slack does not charge for Marketplace inclusion, so it is open to developers who meet Marketplace guidelines and submit for review.",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-13",
-      "text": "Slack provides a sample v2 authorization URL containing scope, client_id, and state parameters.",
+      "text": "Event subscriptions may be limited and disabled when the app does not respond with HTTP 200 OK to 5% of event deliveries in the past 60 minutes.",
       "evidence": "unverified",
-      "sourceId": "src-3",
-      "checkedAt": "2026-12-05T15:32:32.326Z"
+      "sourceId": "src-6",
+      "checkedAt": "2026-12-05T16:41:09.391Z"
     },
     {
       "id": "c-finding-1",
       "text": "Since May 29, 2025, new commercially distributed Slack apps that are not listed in the Slack Marketplace, and new installations of them, can call conversations.history and conversations.replies only once per minute with at most 15 objects per request. An agent that reads message history effectively needs Marketplace approval.",
       "evidence": "sourced",
-      "sourceId": "src-7",
+      "sourceId": "src-9",
       "quote": "The new rate limits will be updated to allow 1 request per minute and will return a maximum of 15 objects per request.",
       "checkedAt": "2026-12-05T00:00:00.000Z"
     },
@@ -238,7 +302,7 @@
       "id": "c-finding-2",
       "text": "The reduced limits apply only to apps commercially distributed outside the Marketplace (unlisted apps). Existing installations of unlisted apps keep their previous limits.",
       "evidence": "sourced",
-      "sourceId": "src-7",
+      "sourceId": "src-9",
       "quote": "This rate limit reduction will apply only to applications that are commercially distributed outside of the Marketplace",
       "checkedAt": "2026-12-05T00:00:00.000Z"
     }
@@ -246,50 +310,56 @@
   "sources": [
     {
       "id": "src-1",
-      "url": "https://docs.slack.dev/changelog/2018/03/01/great-rate-limits",
-      "title": "Great rate limits | Slack Developer Docs",
-      "kind": "official"
-    },
-    {
-      "id": "src-2",
-      "url": "https://docs.slack.dev/apis/web-api/rate-limits",
+      "url": "https://api.slack.com/apis/rate-limits",
       "title": "Rate limits | Slack Developer Docs",
       "kind": "official"
     },
     {
-      "id": "src-3",
-      "url": "https://docs.slack.dev/tools/python-slack-sdk/tutorial/understanding-oauth-scopes",
-      "title": "Understanding OAuth scopes for bots | Slack Developer Docs",
-      "kind": "official"
-    },
-    {
-      "id": "src-4",
-      "url": "https://tools.slack.dev/python-slack-sdk/tutorial/understanding-oauth-scopes",
-      "title": "Understanding OAuth scopes for bots | Slack Developer Docs",
-      "kind": "official"
-    },
-    {
-      "id": "src-5",
-      "url": "https://docs.slack.dev/legacy/legacy-authentication/legacy-oauth-scopes",
+      "id": "src-2",
+      "url": "https://api.slack.com/docs/oauth-scopes",
       "title": "Legacy OAuth scopes | Slack Developer Docs",
       "kind": "official"
     },
     {
-      "id": "src-6",
-      "url": "https://docs.slack.dev/reference/scim-api/rate-limits",
-      "title": "SCIM API rate limits | Slack Developer Docs",
+      "id": "src-3",
+      "url": "https://api.slack.com/changelog/2018-03-great-rate-limits",
+      "title": "Great rate limits | Slack Developer Docs",
       "kind": "official"
     },
     {
-      "id": "src-7",
-      "url": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps",
+      "id": "src-4",
+      "url": "https://api.slack.com/changelog/2025-05-terms-rate-limit-update-and-faq",
       "title": "Rate limit changes for non-Marketplace apps | Slack Developer Docs",
       "kind": "official"
     },
     {
+      "id": "src-5",
+      "url": "https://api.slack.com/methods/assistant.search.context",
+      "title": "assistant.search.context method | Slack Developer Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-6",
+      "url": "https://api.slack.com/events/app_rate_limited",
+      "title": "app_rate_limited event | Slack Developer Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-7",
+      "url": "https://api.slack.com/scopes",
+      "title": "Scopes | Slack Developer Docs",
+      "kind": "official"
+    },
+    {
       "id": "src-8",
-      "url": "https://docs.slack.dev/ai/slack-mcp-server",
-      "title": "Overview | Slack Developer Docs",
+      "url": "https://api.slack.com/scopes/admin.conversations:read",
+      "title": "admin.conversations:read scope | Slack Developer Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-9",
+      "url": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps",
+      "title": "Rate limit changes for non-Marketplace apps | Slack Developer Docs",
       "kind": "official"
     }
   ],
@@ -2204,40 +2274,48 @@
         "inputs": []
       }
     ],
-    "checkedAt": "2026-12-05T15:32:32.322Z"
+    "checkedAt": "2026-12-05T16:41:08.395Z"
   },
   "probes": [
     {
+      "id": "p-docs-5",
+      "name": "docs_reachable",
+      "target": "https://api.slack.com/scopes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T16:41:08.031Z"
+    },
+    {
       "id": "p-docs-4",
       "name": "docs_reachable",
-      "target": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps",
+      "target": "https://api.slack.com/events/app_rate_limited",
       "ok": true,
       "observation": "HTTP 200",
-      "ranAt": "2026-12-05T15:32:31.316Z"
-    },
-    {
-      "id": "p-docs-2",
-      "name": "docs_reachable",
-      "target": "https://docs.slack.dev/tools/python-slack-sdk/tutorial/understanding-oauth-scopes",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T15:32:31.596Z"
-    },
-    {
-      "id": "p-docs-1",
-      "name": "docs_reachable",
-      "target": "https://docs.slack.dev/apis/web-api/rate-limits",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T15:32:31.763Z"
+      "ranAt": "2026-12-05T16:41:08.118Z"
     },
     {
       "id": "p-docs-3",
       "name": "docs_reachable",
-      "target": "https://docs.slack.dev/legacy/legacy-authentication/legacy-oauth-scopes",
+      "target": "https://api.slack.com/changelog/2025-05-terms-rate-limit-update-and-faq",
       "ok": true,
       "observation": "HTTP 200",
-      "ranAt": "2026-12-05T15:32:31.802Z"
+      "ranAt": "2026-12-05T16:41:08.320Z"
+    },
+    {
+      "id": "p-docs-1",
+      "name": "docs_reachable",
+      "target": "https://api.slack.com/apis/rate-limits",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T16:41:08.322Z"
+    },
+    {
+      "id": "p-docs-2",
+      "name": "docs_reachable",
+      "target": "https://api.slack.com/docs/oauth-scopes",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T16:41:08.373Z"
     },
     {
       "id": "p-composio",
@@ -2245,13 +2323,21 @@
       "target": "https://backend.composio.dev/api/v3.1/toolkits/slack",
       "ok": true,
       "observation": "Composio manages auth for slack (OAUTH2), 165 tools",
-      "ranAt": "2026-12-05T15:32:32.322Z"
+      "ranAt": "2026-12-05T16:41:08.395Z"
+    },
+    {
+      "id": "p-docs-6",
+      "name": "docs_reachable",
+      "target": "https://api.slack.com/scopes/admin.conversations:read",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T16:41:08.736Z"
     }
   ],
   "meta": {
     "mode": "curated",
-    "generatedAt": "2026-12-05T15:32:32.332Z",
-    "model": "gemini:gemini-3.5-flash",
+    "generatedAt": "2026-12-05T16:41:09.401Z",
+    "model": "nvidia:minimaxai/minimax-m3.1-flash",
     "humanVerified": true
   }
 }

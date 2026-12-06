@@ -30,7 +30,7 @@ Next.js (App Router), TypeScript strict, Tailwind CSS, pnpm, Vercel AI SDK with 
 
 ## Evidence rules (enforced in code, never trusted from the model)
 
-- A claim is `sourced` only if its `quote` appears in the fetched text of its cited source after whitespace and case normalization. Otherwise it is downgraded to `unverified`.
+- A claim is `sourced` only if its `quote` appears in the fetched text of its cited source after normalizing whitespace, case, Markdown emphasis and link syntax, and curly quotes. Otherwise it is downgraded to `unverified`.
 - A claim is `tested` only when backed by a probe result or a manual verification record.
 - Every URL in a guide must come from search results, fetched pages or probe targets. Model-invented URLs are dropped.
 

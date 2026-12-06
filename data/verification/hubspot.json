@@ -1,0 +1,20 @@
+{
+  "slug": "hubspot",
+  "verifiedBy": "Aryan Saxena (official-source check)",
+  "date": "2026-12-05",
+  "entries": [
+    {
+      "title": "Unreviewed apps install behind a risk warning",
+      "finding": "Until the HubSpot Ecosystem Quality team has verified an app, installers see an unverified-app warning and must type \"I accept the risk\" to connect it.",
+      "sourceUrl": "https://developers.hubspot.com/docs/apps/legacy-apps/public-apps/overview",
+      "quote": "If your app has not yet been verified by the HubSpot Ecosystem Quality team, a warning banner will appear to alert the user that the app is unverified",
+      "gate": "productionReview"
+    },
+    {
+      "title": "Marketplace review timing",
+      "finding": "After a listing is submitted, HubSpot completes an initial review within 10 business days. The whole review and feedback process should take no more than 60 days from when feedback is shared.",
+      "sourceUrl": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
+      "quote": "Once you submit your listing, the HubSpot Ecosystem Quality team will complete an initial review within 10 business days."
+    }
+  ]
+}

@@ -237,6 +237,9 @@ const FindingEntrySchema = z.strictObject({
   sourceUrl: z.url({ protocol: /^https$/ }),
   quote: TextSchema,
   gate: RubricGateSchema.optional(),
+  // Each entry lists words that together identify an open question this finding
+  // answers; a question containing all of them is removed once the finding is sourced.
+  answers: z.array(z.array(TextSchema).min(1)).optional(),
 });
 
 // A person judged that a quote does not support what the pipeline used it for.

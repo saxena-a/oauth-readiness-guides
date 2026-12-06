@@ -1,0 +1,29 @@
+{
+  "slug": "notion",
+  "verifiedBy": "Aryan Saxena (official-source check)",
+  "date": "2026-12-05",
+  "entries": [
+    {
+      "title": "No review to go live",
+      "finding": "A public integration can be created and used by any workspace without a Marketplace listing, so no Notion review stands between development and production.",
+      "sourceUrl": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "quote": "You can create and use a public connection without listing it.",
+      "answers": [
+        ["review", "public"],
+        ["approval", "public"]
+      ]
+    },
+    {
+      "title": "Marketplace listing adds a security review",
+      "finding": "Listing on the Notion Marketplace is optional, and a listed public connection must pass a Notion security review first.",
+      "sourceUrl": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "quote": "Public connections must undergo a Notion security review before being listed on the Marketplace"
+    },
+    {
+      "title": "Installation scope is fixed at creation",
+      "finding": "Choose Any workspace when creating the integration; the scope cannot be changed later, so a workspace-limited integration has to be recreated to go public.",
+      "sourceUrl": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "quote": "Installation scope is set once, at creation time, and can’t be changed afterward."
+    }
+  ]
+}

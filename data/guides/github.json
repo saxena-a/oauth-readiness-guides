@@ -1,233 +1,490 @@
 {
   "version": 1,
-  "app": {
-    "name": "GitHub",
-    "slug": "github",
-    "website": "https://github.com",
-    "developerDocsUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps"
-  },
+  "app": { "name": "GitHub", "slug": "github", "website": "https://github.com" },
   "summary": {
-    "verdict": "You can register a GitHub OAuth app self-serve in minutes for immediate development and production use; optional Marketplace listing for paid apps requires publisher verification and a 200-user minimum.",
+    "verdict": "A developer can register an OAuth app and test a first connection themselves, but the sources provide no duration for either development or production, so no time estimate can be sourced. For production use by any user without warnings or caps, the sources require only that the OAuth app be registered and that no additional user-cap or verification step is documented for OAuth apps used outside GitHub Marketplace; Marketplace paid listing is a separate path requiring a verified publisher organization and at least 200 OAuth app users.",
     "difficulty": 1,
     "difficultyLabel": "Instant",
     "difficultyReasons": [],
-    "devTime": { "min": 15, "max": 30, "unit": "minutes", "basis": "estimate" },
+    "devTime": { "min": 1, "max": 1, "unit": "hours", "basis": "estimate" },
     "productionTime": { "min": 5, "max": 60, "unit": "minutes", "basis": "estimate" },
-    "reviewRequired": false,
+    "reviewRequired": null,
     "composioManaged": true
   },
   "oauth": {
     "authorizeUrl": "https://github.com/login/oauth/authorize",
     "pkce": true,
     "refreshTokens": true,
-    "tokenLifetime": "Access tokens expire after eight hours, and refresh tokens expire after six months without use.",
+    "tokenLifetime": "8 hours",
     "scopesDocUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
-    "redirectUriRules": "You can enter up to 10 callback URLs.",
-    "claimIds": ["c-4", "c-6", "c-7", "c-8", "c-9", "c-10"]
+    "redirectUriRules": "OAuth apps cannot have multiple callback URLs, unlike GitHub Apps.",
+    "claimIds": ["c-12", "c-13", "c-14", "c-15", "c-16", "c-17", "c-18", "c-19", "c-20"]
   },
   "devTrack": [
     {
       "id": "s-dev-1",
-      "title": "Register OAuth application",
-      "detail": "Navigate to Settings > Developer settings > OAuth apps in GitHub and click New OAuth App or Register a new application.",
+      "title": "Choose the app type and registration owner",
+      "detail": "Both OAuth apps and GitHub Apps use OAuth 2.0, but GitHub Apps can act independently of a user and use fine-grained permissions, so GitHub recommends considering a GitHub App for new projects.",
       "actor": "developer",
-      "effortMinutes": 5,
-      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
-      "claimIds": ["c-2", "c-3"],
+      "url": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/github-oauth",
+      "claimIds": ["c-1", "c-2"],
       "imageIds": []
     },
     {
       "id": "s-dev-2",
-      "title": "Configure app details and callback URLs",
-      "detail": "Provide your Application name, Homepage URL, optional description, and up to 10 Authorization callback URLs.",
+      "title": "Register the OAuth app",
+      "detail": "Open GitHub Settings, then Developer settings, then OAuth apps, then New OAuth App (or Register a new application).",
       "actor": "developer",
-      "effortMinutes": 5,
-      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
-      "claimIds": ["c-3", "c-4"],
+      "url": "https://docs.github.com/en/enterprise-server@3.22/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "claimIds": ["c-3"],
       "imageIds": []
     },
     {
       "id": "s-dev-3",
-      "title": "Implement authorization code flow",
-      "detail": "Redirect users to https://github.com/login/oauth/authorize and exchange the authorization code for an access token at https://github.com/login/oauth/access_token. PKCE and token expiration are supported.",
-      "actor": "agent",
-      "effortMinutes": 15,
+      "title": "Complete the registration form",
+      "detail": "Enter the application name, the full Homepage URL, an optional description, and the Authorization callback URL. Enable Device Flow only if the app will use it, then click Register application.",
+      "actor": "developer",
+      "url": "https://docs.github.com/en/enterprise-server@3.22/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "claimIds": ["c-4", "c-5", "c-6", "c-7", "c-8", "c-9"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-4",
+      "title": "Record the credentials securely",
+      "detail": "Note the Client ID and generate a Client Secret. Never include the client secret in client-side code or in code that runs on a user device.",
+      "actor": "developer",
+      "url": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/github-oauth",
+      "claimIds": ["c-10", "c-21"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-5",
+      "title": "Choose and request scopes",
+      "detail": "Requested scopes appear on the user's authorization form. Users can edit granted scopes, so the token may carry less access than requested; with no scope, the token grants read-only access to public information.",
+      "actor": "developer",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "claimIds": ["c-11", "c-22"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-6",
+      "title": "Implement the web application flow",
+      "detail": "Redirect the user to GET https://github.com/login/oauth/authorize with client_id, the callback redirect_uri, the requested scopes, and a strongly recommended random state plus PKCE code_challenge using S256.",
+      "actor": "developer",
       "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
-      "claimIds": ["c-6", "c-7", "c-8", "c-9", "c-12"],
+      "claimIds": ["c-12", "c-13", "c-14", "c-15", "c-16", "c-17", "c-18"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-7",
+      "title": "Handle the callback and exchange the code",
+      "detail": "GitHub redirects back with a temporary code and the state value; the code expires after 10 minutes. If the states do not match, abort. Exchange the code by POSTing to https://github.com/login/oauth/access_token.",
+      "actor": "developer",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "claimIds": ["c-19", "c-20"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-8",
+      "title": "Use the token and verify access",
+      "detail": "Call the API with the user's access token and check the X-OAuth-Scopes header, which lists the scopes the token has authorized.",
+      "actor": "developer",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "claimIds": ["c-23"],
+      "imageIds": []
+    },
+    {
+      "id": "s-dev-9",
+      "title": "Decide how the token will live",
+      "detail": "Requesting offline_access returns an expiring access token and a refresh token even if the app is not configured for expiring tokens; access tokens expire after eight hours and refresh tokens after six months without use.",
+      "actor": "developer",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "claimIds": ["c-11", "c-24"],
       "imageIds": []
     }
   ],
-  "productionTrack": [],
+  "productionTrack": [
+    {
+      "id": "s-prod-1",
+      "title": "Keep the registered app serving any user",
+      "detail": "The sources document registration, the OAuth flow, and token handling requirements for any user who authorizes the app; they do not describe a production review, business verification, security assessment, or a user cap for ordinary OAuth app use outside GitHub Marketplace.",
+      "actor": "developer",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "claimIds": ["c-3", "c-9", "c-20"],
+      "imageIds": []
+    },
+    {
+      "id": "s-prod-2",
+      "title": "Handle rate limits",
+      "detail": "OAuth access tokens use the authenticated-user primary rate limit, which is combined with requests made on that user's behalf by other apps and by the user's personal access token.",
+      "actor": "developer",
+      "url": "https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "claimIds": ["c-25"],
+      "imageIds": []
+    },
+    {
+      "id": "s-prod-3",
+      "title": "If listing in GitHub Marketplace (optional)",
+      "detail": "To publish a paid plan, the app must be owned by an organization that is a verified publisher, and OAuth apps should have a minimum of 200 users. When ready to publish, request verification for the app listing.",
+      "actor": "developer",
+      "url": "https://docs.github.com/en/apps/github-marketplace/creating-apps-for-github-marketplace/requirements-for-listing-an-app",
+      "claimIds": ["c-26", "c-27", "c-28"],
+      "imageIds": []
+    }
+  ],
   "requirements": [
     {
       "id": "r-1",
-      "item": "GitHub account (personal or organization)",
-      "requiredFor": "dev",
-      "claimIds": ["c-2"]
+      "item": "Register an OAuth app under a personal account or an organization with administrative access.",
+      "requiredFor": "production",
+      "claimIds": ["c-3", "c-29"]
     },
     {
       "id": "r-2",
-      "item": "Application name, Homepage URL, and Authorization callback URL",
-      "requiredFor": "dev",
-      "claimIds": ["c-3"]
+      "item": "Keep the client secret out of client-side code and user devices.",
+      "requiredFor": "production",
+      "claimIds": ["c-21"]
     },
     {
       "id": "r-3",
-      "item": "Organization account with verified publisher status (required only for paid Marketplace listings)",
+      "item": "Use only the scopes the app needs and handle users reducing granted scopes.",
       "requiredFor": "production",
-      "claimIds": ["c-14"]
+      "claimIds": ["c-11", "c-22"]
     }
   ],
   "gotchas": [
     {
       "id": "g-1",
-      "title": "100 OAuth apps limit per account",
-      "detail": "A single GitHub user or organization can own up to 100 OAuth apps.",
-      "claimIds": ["c-5"]
+      "title": "OAuth apps cannot have multiple callback URLs.",
+      "detail": "Unlike GitHub Apps, an OAuth app registration accepts a single Authorization callback URL.",
+      "claimIds": ["c-7"]
     },
     {
       "id": "g-2",
-      "title": "Maximum of 10 callback URLs",
-      "detail": "An OAuth app registration supports a maximum of 10 callback URLs.",
-      "claimIds": ["c-4"]
+      "title": "Users can grant less access than requested.",
+      "detail": "Users can edit their scopes during or after the OAuth flow, so the token may have fewer scopes than the app requested.",
+      "claimIds": ["c-22"]
     },
     {
       "id": "g-3",
-      "title": "Minimum 200 users for paid Marketplace apps",
-      "detail": "Publishing a paid plan for an OAuth app on GitHub Marketplace requires a minimum of 200 users.",
-      "claimIds": ["c-15"]
+      "title": "The temporary code expires after 10 minutes.",
+      "detail": "Exchange the authorization code promptly; abort the flow if the returned state does not match the one sent.",
+      "claimIds": ["c-19"]
+    },
+    {
+      "id": "g-4",
+      "title": "Access tokens expire after eight hours when expiring tokens are used.",
+      "detail": "Refresh tokens expire after six months without use, so refresh handling is required if offline_access is requested.",
+      "claimIds": ["c-24"]
+    },
+    {
+      "id": "g-finding-1",
+      "title": "Organizations must approve the app",
+      "detail": "New GitHub organizations restrict OAuth apps by default. Until an organization owner approves the app, it cannot reach that organization's private resources, even after a member authorizes it.",
+      "claimIds": ["c-finding-1"]
+    },
+    {
+      "id": "g-finding-2",
+      "title": "Unapproved apps get no private organization data",
+      "detail": "An OAuth app that an organization has not approved has no API access to the organization's private resources.",
+      "claimIds": ["c-finding-2"]
+    },
+    {
+      "id": "g-finding-3",
+      "title": "Expiring user tokens from January 5, 2027",
+      "detail": "OAuth apps registered on GitHub.com from January 5, 2027 support only expiring user access tokens, so the integration must handle refresh.",
+      "claimIds": ["c-finding-3"]
+    },
+    {
+      "id": "g-finding-4",
+      "title": "Paid Marketplace plans need publisher verification",
+      "detail": "Publisher verification is needed only to offer paid plans or show a Marketplace badge; a free OAuth app does not need it.",
+      "claimIds": ["c-finding-4"]
     }
   ],
   "uncertainties": [
-    "The exact review duration for publishing an app on GitHub Marketplace is not stated in the provided sources."
+    "No source states how long developer registration and first successful connection take, so the development time is an estimate.",
+    "No source states how long production approval, verification, security assessment, or marketplace listing take, so the production time is an estimate.",
+    "The sources do not state whether GitHub reviews or verifies OAuth apps before ordinary production use by any user.",
+    "The sources do not state whether a business verification step is required for ordinary OAuth app production use.",
+    "The sources do not state whether a security assessment is required for ordinary OAuth app production use.",
+    "The sources do not state any warning or user cap applied to ordinary OAuth app production use outside GitHub Marketplace.",
+    "The sources do not state the exact redirect_uri matching or validation rules for the Authorization callback URL.",
+    "The sources do not state the Client Secret expiry or rotation policy.",
+    "The sources do not state whether token revocation or deletion by users is supported or required.",
+    "The sources do not state whether GitHub requires a support contact, privacy policy, or terms for non-Marketplace OAuth app use.",
+    "The sources do not state an approval duration for GitHub Marketplace publisher verification or listing review.",
+    "The sources do not state whether a 200-user OAuth app minimum applies to free Marketplace listings.",
+    "The sources do not state the exact token exchange request parameters accepted by POST https://github.com/login/oauth/access_token.",
+    "The sources do not state how GitHub enforces the 200-user OAuth app minimum for paid Marketplace plans.",
+    "The sources do not state the differences between the shown GitHub Enterprise Server and older Enterprise registration navigation paths.",
+    "The sources do not state whether the OAuth app registration process requires any review wait time.",
+    "Checked by a person: This is the GitHub Marketplace listing process. GitHub's Marketplace overview presents listing as a way to share a finished app (\"you can share it with other users by publishing it to GitHub Marketplace\"); none of the OAuth app pages checked requires a listing.",
+    "Checked by a person: Publisher verification is required only for paid Marketplace plans or a Marketplace badge, as recorded above. A free OAuth app does not need it."
   ],
   "claims": [
     {
       "id": "c-1",
-      "text": "GitHub allows developers to build OAuth apps for themselves or others to use.",
+      "text": "Both OAuth apps and GitHub Apps use OAuth 2.0.",
       "evidence": "sourced",
-      "sourceId": "src-8",
-      "quote": "You can build OAuth apps for yourself or others to use.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-4",
+      "quote": "Both OAuth apps and GitHub Apps use OAuth 2.0.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-2",
-      "text": "OAuth apps can be created under a personal account or any organization with administrative access.",
+      "text": "GitHub Apps use fine-grained permissions and are recommended for new projects.",
       "evidence": "sourced",
-      "sourceId": "src-8",
-      "quote": "You can create and register an OAuth app under your personal account or under any organization you have administrative access to.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-5",
+      "quote": "GitHub Apps offer finer-grained permissions and are recommended for new projects.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-3",
-      "text": "Registering an OAuth app requires an Application name, Homepage URL, and callback URL.",
+      "text": "Register an OAuth app through GitHub Settings → Developer Settings → OAuth Apps → New OAuth App.",
       "evidence": "sourced",
-      "sourceId": "src-4",
-      "quote": "In \"Application name\", type the name of your app.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-5",
+      "quote": "Go to",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-4",
-      "text": "An OAuth app can have up to 10 callback URLs.",
+      "text": "Provide the application name, homepage URL, and authorization callback URL when registering.",
       "evidence": "sourced",
-      "sourceId": "src-4",
-      "quote": "You can enter up to 10 callback URLs.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-5",
+      "quote": "Your OAuth callback endpoint (e.g., `https://yourapp.com/auth/callback`)",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-5",
-      "text": "A user or organization can own up to 100 OAuth apps.",
+      "text": "Provide the application name when registering.",
       "evidence": "sourced",
-      "sourceId": "src-4",
-      "quote": "A user or organization can own up to 100 OAuth apps.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-5",
+      "quote": "**Application name**: Your app's name",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-6",
-      "text": "The OAuth authorization URL is https://github.com/login/oauth/authorize.",
-      "evidence": "tested",
+      "text": "Provide the homepage URL when registering.",
+      "evidence": "sourced",
       "sourceId": "src-5",
-      "quote": "GET https://github.com/login/oauth/authorize",
-      "testedBy": "probe",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "quote": "**Homepage URL**: Your app's URL",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-7",
-      "text": "The OAuth token exchange URL is https://github.com/login/oauth/access_token.",
+      "text": "OAuth apps cannot have multiple callback URLs.",
       "evidence": "sourced",
-      "sourceId": "src-5",
-      "quote": "POST https://github.com/login/oauth/access_token",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-4",
+      "quote": "OAuth apps cannot have multiple callback URLs, unlike GitHub Apps.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-8",
-      "text": "GitHub OAuth supports PKCE for securing authentication flows.",
+      "text": "Enable Device Flow if the app will use the device flow.",
       "evidence": "sourced",
-      "sourceId": "src-5",
-      "quote": "Used to secure the authentication flow with PKCE (Proof Key for Code Exchange).",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-4",
+      "quote": "If your OAuth app will use the device flow to identify and authorize users, click",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-9",
-      "text": "Access tokens expire after eight hours, and refresh tokens expire after six months without use.",
+      "text": "Click Register application to finish registration.",
       "evidence": "sourced",
-      "sourceId": "src-5",
-      "quote": "The access token expires after eight hours, and the refresh token expires after six months without use.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-4",
+      "quote": "**Register application**.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-10",
-      "text": "Multiple OAuth scopes are specified by separating them with a space.",
-      "evidence": "unverified",
-      "sourceId": "src-3",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "text": "Note the Client ID and generate a Client Secret after registration.",
+      "evidence": "sourced",
+      "sourceId": "src-5",
+      "quote": "**Client ID** and generate a **Client Secret**",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-11",
-      "text": "Expiring access tokens are enabled by default for new OAuth apps.",
+      "text": "Requesting offline_access returns an expiring access token and a refresh token.",
       "evidence": "sourced",
-      "sourceId": "src-4",
-      "quote": "**Expire user access tokens** is enabled by default.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "sourceId": "src-6",
+      "quote": "you will receive an expiring access token and a refresh token even if your app is not configured to use expiring tokens.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-12",
-      "text": "Requesting the offline_access scope issues an expiring access token and refresh token.",
-      "evidence": "unverified",
-      "sourceId": "src-5",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "text": "The web application flow redirects users to GET https://github.com/login/oauth/authorize.",
+      "evidence": "tested",
+      "sourceId": "src-6",
+      "quote": "`GET https://github.com/login/oauth/authorize`",
+      "testedBy": "probe",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-13",
-      "text": "Publishing an app on GitHub Marketplace requires requesting verification for the app listing.",
+      "text": "The authorize endpoint requires client_id.",
       "evidence": "sourced",
       "sourceId": "src-6",
-      "quote": "When you are ready to publish the app on GitHub Marketplace you must request verification for the app listing.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "quote": "The client ID you received from GitHub when you [registered](https://github.com/settings/applications/new).",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-14",
-      "text": "Publishing a paid plan on GitHub Marketplace requires an organization owned app by a verified publisher.",
+      "text": "The redirect_uri parameter is strongly recommended.",
       "evidence": "sourced",
       "sourceId": "src-6",
-      "quote": "To publish a paid plan for your app on the GitHub Marketplace, your app must be owned by an organization that is a verified publisher.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "quote": "Strongly recommended",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-15",
-      "text": "OAuth apps must have a minimum of 200 users to list a paid plan on GitHub Marketplace.",
+      "text": "The scope parameter takes a space-delimited list of scopes.",
       "evidence": "sourced",
       "sourceId": "src-6",
-      "quote": "OAuth apps should have a minimum of 200 users.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "quote": "A space-delimited list of [scopes](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps).",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
     },
     {
       "id": "c-16",
-      "text": "GitHub recommends following security best practices for marketplace apps.",
+      "text": "The state parameter protects against cross-site request forgery attacks.",
       "evidence": "sourced",
       "sourceId": "src-6",
-      "quote": "To protect your customers, we recommend that you also follow security best practices.",
-      "checkedAt": "2026-12-05T14:06:52.073Z"
+      "quote": "It is used to protect against cross-site request forgery attacks.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-17",
+      "text": "The code_challenge parameter secures the flow with PKCE.",
+      "evidence": "sourced",
+      "sourceId": "src-6",
+      "quote": "Used to secure the authentication flow with PKCE (Proof Key for Code Exchange).",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-18",
+      "text": "The code_challenge_ parameter must be S256.",
+      "evidence": "sourced",
+      "sourceId": "src-6",
+      "quote": "Required if `code_challenge` is included. Must be `S256`",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-19",
+      "text": "The temporary authorization code expires after 10 minutes, and mismatched states mean the flow should be aborted.",
+      "evidence": "sourced",
+      "sourceId": "src-6",
+      "quote": "The temporary code will expire after 10 minutes.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-20",
+      "text": "Exchange the authorization code by POSTing to https://github.com/login/oauth/access_token.",
+      "evidence": "sourced",
+      "sourceId": "src-6",
+      "quote": "`POST https://github.com/login/oauth/access_token`",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-21",
+      "text": "Never include the client secret in client-side code or in code that runs on a user device.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "Never include your app's client secret in client-side code or in code that runs on a user device.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-22",
+      "text": "Users can edit scopes, granting the application less access than requested.",
+      "evidence": "sourced",
+      "sourceId": "src-3",
+      "quote": "However, users can edit their scopes, effectively granting your application less access than you originally requested.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-23",
+      "text": "The X-OAuth-Scopes header lists the scopes the token has authorized.",
+      "evidence": "sourced",
+      "sourceId": "src-3",
+      "quote": "`X-OAuth-Scopes` lists the scopes your token has authorized.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-24",
+      "text": "Access tokens expire after eight hours and refresh tokens expire after six months without use.",
+      "evidence": "sourced",
+      "sourceId": "src-6",
+      "quote": "The access token expires after eight hours, and the refresh token expires after six months without use.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-25",
+      "text": "OAuth access token primary rate limits are dictated by the authenticated-user rate limit and combine other apps' requests on that user's behalf.",
+      "evidence": "sourced",
+      "sourceId": "src-1",
+      "quote": "Primary rate limits for OAuth access tokens generated by a OAuth app are dictated by the primary rate limits for authenticated users.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-26",
+      "text": "To publish a paid plan, the app must be owned by an organization that is a verified publisher.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
+    },
+    {
+      "id": "c-27",
+      "text": "OAuth apps should have a minimum of 200 users to publish a paid app or paid plan.",
+      "evidence": "sourced",
+      "sourceId": "src-8",
+      "quote": "OAuth apps should have a minimum of 200 users.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-28",
+      "text": "Request verification for the app listing when ready to publish on GitHub Marketplace.",
+      "evidence": "unverified",
+      "sourceId": "src-8",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
+    },
+    {
+      "id": "c-29",
+      "text": "An OAuth app can be registered under a personal account or an organization with administrative access.",
+      "evidence": "sourced",
+      "sourceId": "src-7",
+      "quote": "You can create and register an OAuth App under your personal account or under any organization you have administrative access to.",
+      "checkedAt": "2026-12-05T16:47:50.723Z"
+    },
+    {
+      "id": "c-finding-1",
+      "text": "New GitHub organizations restrict OAuth apps by default. Until an organization owner approves the app, it cannot reach that organization's private resources, even after a member authorizes it.",
+      "evidence": "sourced",
+      "sourceId": "src-9",
+      "quote": "When you create a new organization, OAuth app access restrictions are enabled by default.",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
+    },
+    {
+      "id": "c-finding-2",
+      "text": "An OAuth app that an organization has not approved has no API access to the organization's private resources.",
+      "evidence": "sourced",
+      "sourceId": "src-9",
+      "quote": "API access to private organization resources is not available for unapproved OAuth apps.",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
+    },
+    {
+      "id": "c-finding-3",
+      "text": "OAuth apps registered on GitHub.com from January 5, 2027 support only expiring user access tokens, so the integration must handle refresh.",
+      "evidence": "sourced",
+      "sourceId": "src-10",
+      "quote": "Starting January 5, 2027, newly registered GitHub Apps and OAuth apps on GitHub.com will only support expiring user access tokens.",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
+    },
+    {
+      "id": "c-finding-4",
+      "text": "Publisher verification is needed only to offer paid plans or show a Marketplace badge; a free OAuth app does not need it.",
+      "evidence": "sourced",
+      "sourceId": "src-11",
+      "quote": "To offer paid plans for your app or to include a marketplace badge in your app listing, you must complete the publisher verification process for your organization.",
+      "checkedAt": "2026-12-05T00:00:00.000Z"
     }
   ],
   "sources": [
@@ -251,32 +508,50 @@
     },
     {
       "id": "src-4",
-      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
-      "title": "Creating an OAuth app - GitHub Docs",
+      "url": "https://docs.github.com/en/enterprise-server@3.22/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "title": "Creating an OAuth app - GitHub Enterprise Server 3.22 Docs",
       "kind": "official"
     },
     {
       "id": "src-5",
+      "url": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/github-oauth",
+      "title": "GitHub OAuth setup - GitHub Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-6",
       "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
       "title": "Authorizing OAuth apps - GitHub Docs",
       "kind": "official"
     },
     {
-      "id": "src-6",
+      "id": "src-7",
+      "url": "https://docs.github.com/enterprise/2.11/developer/apps/building-oauth-apps/creating-an-oauth-app",
+      "title": "Creating an OAuth App | GitHub Developer Guide",
+      "kind": "official"
+    },
+    {
+      "id": "src-8",
       "url": "https://docs.github.com/en/apps/github-marketplace/creating-apps-for-github-marketplace/requirements-for-listing-an-app",
       "title": "Requirements for listing an app - GitHub Docs",
       "kind": "official"
     },
     {
-      "id": "src-7",
-      "url": "https://github.com/octokit/oauth-app.js",
-      "title": "GitHub - octokit/oauth-app.js: GitHub OAuth toolset for Node.js · GitHub",
+      "id": "src-9",
+      "url": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "title": "About OAuth app access restrictions - GitHub Docs",
       "kind": "official"
     },
     {
-      "id": "src-8",
-      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps",
-      "title": "Building OAuth apps - GitHub Docs",
+      "id": "src-10",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "title": "Creating an OAuth app - GitHub Docs",
+      "kind": "official"
+    },
+    {
+      "id": "src-11",
+      "url": "https://docs.github.com/en/apps/github-marketplace/github-marketplace-overview/applying-for-publisher-verification-for-your-organization",
+      "title": "Applying for publisher verification for your organization - GitHub Docs",
       "kind": "official"
     }
   ],
@@ -12025,48 +12300,56 @@
         ]
       }
     ],
-    "checkedAt": "2026-12-05T14:06:52.072Z"
+    "checkedAt": "2026-12-05T16:47:50.617Z"
   },
   "probes": [
     {
-      "id": "p-docs-5",
-      "name": "docs_reachable",
-      "target": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:06:34.086Z"
-    },
-    {
-      "id": "p-docs-4",
+      "id": "p-docs-7",
       "name": "docs_reachable",
       "target": "https://docs.github.com/en/apps/github-marketplace/creating-apps-for-github-marketplace/requirements-for-listing-an-app",
       "ok": true,
       "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:06:34.099Z"
+      "ranAt": "2026-12-05T16:47:40.625Z"
     },
     {
-      "id": "p-docs-2",
+      "id": "p-docs-6",
       "name": "docs_reachable",
-      "target": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "target": "https://docs.github.com/enterprise/2.11/developer/apps/building-oauth-apps/creating-an-oauth-app",
       "ok": true,
       "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:06:34.100Z"
-    },
-    {
-      "id": "p-docs-1",
-      "name": "docs_reachable",
-      "target": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
-      "ok": true,
-      "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:06:34.115Z"
+      "ranAt": "2026-12-05T16:47:40.635Z"
     },
     {
       "id": "p-docs-3",
       "name": "docs_reachable",
+      "target": "https://docs.github.com/en/enterprise-server@3.22/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T16:47:40.936Z"
+    },
+    {
+      "id": "p-docs-2",
+      "name": "docs_reachable",
+      "target": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T16:47:40.938Z"
+    },
+    {
+      "id": "p-docs-5",
+      "name": "docs_reachable",
       "target": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
       "ok": true,
       "observation": "HTTP 200",
-      "ranAt": "2026-12-05T14:06:34.207Z"
+      "ranAt": "2026-12-05T16:47:40.947Z"
+    },
+    {
+      "id": "p-docs-4",
+      "name": "docs_reachable",
+      "target": "https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/github-oauth",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T16:47:40.951Z"
     },
     {
       "id": "p-oidc",
@@ -12074,7 +12357,15 @@
       "target": "https://github.com/.well-known/openid-configuration",
       "ok": false,
       "observation": "No OpenID discovery document (HTTP 404)",
-      "ranAt": "2026-12-05T14:06:34.840Z"
+      "ranAt": "2026-12-05T16:47:41.052Z"
+    },
+    {
+      "id": "p-docs-1",
+      "name": "docs_reachable",
+      "target": "https://docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "ok": true,
+      "observation": "HTTP 200",
+      "ranAt": "2026-12-05T16:47:41.264Z"
     },
     {
       "id": "p-authorize",
@@ -12082,7 +12373,7 @@
       "target": "https://github.com/login/oauth/authorize",
       "ok": true,
       "observation": "HTTP 200 from github.com: Sign in to GitHub · GitHub Skip to content You signed in with another tab or window. Reload to refresh your session. You signed out in another tab or window. Reload to refresh your session. You switched accounts on another tab or window. Reload to refresh your session. Dismiss alert Sign in to GitHu",
-      "ranAt": "2026-12-05T14:06:35.486Z"
+      "ranAt": "2026-12-05T16:47:41.443Z"
     },
     {
       "id": "p-composio",
@@ -12090,13 +12381,13 @@
       "target": "https://backend.composio.dev/api/v3.1/toolkits/github",
       "ok": true,
       "observation": "Composio manages auth for github (OAUTH2), 984 tools",
-      "ranAt": "2026-12-05T14:06:52.072Z"
+      "ranAt": "2026-12-05T16:47:50.617Z"
     }
   ],
   "meta": {
     "mode": "curated",
-    "generatedAt": "2026-12-05T14:06:52.076Z",
-    "model": "gemini:gemini-3.5-flash",
-    "humanVerified": false
+    "generatedAt": "2026-12-05T16:47:50.738Z",
+    "model": "nvidia:minimaxai/minimax-m3.1-flash",
+    "humanVerified": true
   }
 }

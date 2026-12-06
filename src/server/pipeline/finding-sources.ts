@@ -7,29 +7,33 @@ import { hostOf, urlKey } from "./urls";
 
 const MAX_TEXT_LENGTH = 200_000;
 
-// Fetches the official pages that verification findings cite, so their quotes are
-// matched in code like any other claim. Pages already researched are not refetched;
-// a page that cannot be fetched is skipped and its finding stays unverified.
+// Fetches every official page that verification findings cite, so their quotes are
+// matched in code against the page itself. Research may hold the same page in a
+// different text form; such a page keeps the research source's id. A page that
+// cannot be fetched is skipped and its finding stays unverified.
 export async function fetchFindingSources(
   record: VerificationRecord | null,
   known: readonly ResearchSource[],
 ): Promise<ResearchSource[]> {
   if (record === null) return [];
-  const knownKeys = new Set(known.map((source) => urlKey(source.url)));
   const urls = [
     ...new Set(
       record.entries.flatMap((entry) => {
         if (!("sourceUrl" in entry)) return [];
         const key = urlKey(entry.sourceUrl);
-        return key === null || knownKeys.has(key) ? [] : [key];
+        return key === null ? [] : [key];
       }),
     ),
   ];
 
   const pages = await Promise.all(urls.map((url) => fetchPage(url)));
-  return pages.flatMap((page, index) =>
-    page === null ? [] : [{ ...page, id: `src-${known.length + index + 1}` }],
-  );
+  let next = known.length;
+  return pages.flatMap((page) => {
+    if (page === null) return [];
+    const existing = known.find((source) => urlKey(source.url) === page.url);
+    next += existing === undefined ? 1 : 0;
+    return [{ ...page, id: existing?.id ?? `src-${next}` }];
+  });
 }
 
 async function fetchPage(url: string): Promise<Omit<ResearchSource, "id"> | null> {

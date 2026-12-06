@@ -140,11 +140,14 @@ async function* generate(input: AppInput, options: PipelineOptions): AsyncGenera
   yield stage("verify", "start", "Matching quotes to sources");
   const probes = outcomes.map((outcome) => outcome.probe);
   const record = await loadVerificationRecord(app.value.slug);
-  const allSources = [...sources.value, ...(await fetchFindingSources(record, sources.value))];
+  const recordPages = await fetchFindingSources(record, sources.value);
+  const knownIds = new Set(sources.value.map((source) => source.id));
+  const allSources = [...sources.value, ...recordPages.filter((page) => !knownIds.has(page.id))];
   const verified = verifyExtraction({
     slug: app.value.slug,
     extraction,
     sources: allSources,
+    recordPages,
     probes,
     images: await confirming,
     record,

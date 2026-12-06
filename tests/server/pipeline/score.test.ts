@@ -8,9 +8,18 @@ const CLAIMS: Claim[] = ["c-1", "c-2", "c-3", "c-4"].map((id) => ({
   text: `Claim ${id}`,
   evidence: "sourced",
   sourceId: "src-1",
-  quote: "quote",
+  quote: "After review and verification, apps must pass an annual security assessment.",
   checkedAt: "2026-12-05T10:00:00.000Z",
 }));
+
+const REVIEW_ONLY: Claim = {
+  id: "c-review",
+  text: "Slack reviews apps before Marketplace listing.",
+  evidence: "sourced",
+  sourceId: "src-1",
+  quote: "Before an app can be published on the Marketplace, we perform a security review.",
+  checkedAt: "2026-12-05T10:00:00.000Z",
+};
 
 const ESTIMATE = { min: 1, max: 2, unit: "days", basis: "estimate", claimIds: [] } as const;
 
@@ -97,7 +106,7 @@ describe("scoreGuide rubric", () => {
   it("links the reason to the claim's evidence level", () => {
     const unverified: Claim = {
       id: "c-9",
-      text: "x",
+      text: "Apps need review before launch.",
       evidence: "unverified",
       checkedAt: "2026-12-05T10:00:00.000Z",
     };
@@ -129,5 +138,67 @@ describe("scoreGuide production time", () => {
     expect(result.difficultyReasons[0]).toContain(
       "Usable production rate limits require marketplace approval",
     );
+  });
+
+  it("lets one claim satisfy at most one gate", () => {
+    const result = score({
+      productionReview: { value: true, claimIds: ["c-1"] },
+      securityAssessment: { value: true, claimIds: ["c-1"] },
+    });
+    expect(result.difficulty).toBe(2);
+    expect(result.difficultyReasons).toEqual([
+      "Production requires provider review or approval (claim c-1, sourced)",
+    ]);
+    expect(result.uncertainties).toEqual([
+      '"A security assessment or paid audit is required" was asserted only with a claim already counted for another requirement, so it was not scored.',
+    ]);
+  });
+
+  it("uses another linked claim when the first is already counted", () => {
+    const result = score({
+      productionReview: { value: true, claimIds: ["c-1"] },
+      securityAssessment: { value: true, claimIds: ["c-1", "c-2"] },
+    });
+    expect(result.difficultyReasons).toEqual([
+      "Production requires provider review or approval (claim c-1, sourced)",
+      "A security assessment or paid audit is required (claim c-2, sourced)",
+    ]);
+  });
+
+  it("does not count a review that includes a security review as a security assessment", () => {
+    const result = score({ securityAssessment: { value: true, claimIds: ["c-review"] } }, [
+      REVIEW_ONLY,
+    ]);
+    expect(result.difficulty).toBe(1);
+    expect(result.uncertainties[0]).toContain("does not describe that requirement");
+  });
+
+  it("cites a sourced claim over an unverified one for the same gate", () => {
+    const rejected: Claim = {
+      id: "c-9",
+      text: "Apps need review before launch.",
+      evidence: "unverified",
+      checkedAt: "2026-12-05T10:00:00.000Z",
+    };
+    const result = score({ businessVerification: { value: true, claimIds: ["c-9", "c-2"] } }, [
+      rejected,
+      ...CLAIMS,
+    ]);
+    expect(result.difficultyReasons).toEqual([
+      "Business, publisher or domain verification is required (claim c-2, sourced)",
+    ]);
+  });
+
+  it("does not let an unrelated claim raise a gate", () => {
+    const retryAfter: Claim = {
+      ...CLAIMS[0],
+      id: "c-retry",
+      quote: "The header value is an integer number of seconds.",
+    } as Claim;
+    const result = score({ productionReview: { value: true, claimIds: ["c-retry"] } }, [
+      retryAfter,
+    ]);
+    expect(result.difficulty).toBe(1);
+    expect(result.uncertainties[0]).toContain("does not describe that requirement");
   });
 });

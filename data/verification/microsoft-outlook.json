@@ -1,0 +1,33 @@
+{
+  "slug": "microsoft-outlook",
+  "verifiedBy": "Aryan Saxena (official-source check)",
+  "date": "2026-12-05",
+  "entries": [
+    {
+      "title": "Unverified publishers can be blocked from user consent",
+      "finding": "For multitenant apps registered after November 8, 2020, users in other tenants cannot consent to permissions beyond basic sign-in when risk-based step-up consent is enabled, unless the publisher is verified.",
+      "sourceUrl": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+      "quote": "Beginning November 2020, if risk-based step-up consent is enabled, users can't consent to most newly registered multitenant apps that aren't publisher verified.",
+      "gate": "businessVerification",
+      "answers": [["publisher", "verification"]]
+    },
+    {
+      "title": "Publisher verification needs a verified partner account",
+      "finding": "Publisher verification requires a Partner One ID for a Microsoft AI Cloud Partner Program account that has completed verification, and an app registered with a work or school account.",
+      "sourceUrl": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+      "quote": "The developer must have a Partner One ID for a valid Microsoft AI Cloud Partner Program account that has completed the verification process."
+    },
+    {
+      "rejectsQuote": "Submitting your app for review can take up to four weeks",
+      "reason": "\"Up to four weeks\" is from Microsoft's Microsoft 365 app publishing checklist, which begins \"Before submitting your Microsoft 365 app for review\". It times Marketplace review of Office add-ins and similar apps, not OAuth access to Outlook mail."
+    },
+    {
+      "rejectsQuote": "must be certified before being published",
+      "reason": "Certification applies to offers submitted to Microsoft Marketplace. None of the Microsoft identity platform pages checked requires a Marketplace offer for an app to use OAuth with Outlook mail."
+    },
+    {
+      "rejectsQuote": "Each offer type checks a set of required base eligibility criteria",
+      "reason": "These are Microsoft Marketplace offer eligibility checks, not a verification step for OAuth apps. Publisher verification, recorded above, is the relevant one."
+    }
+  ]
+}

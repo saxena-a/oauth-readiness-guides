@@ -50,6 +50,8 @@ export type VerifyInput = {
   // Screenshots already confirmed reachable; any other image id from the model is dropped.
   images?: readonly DocImage[];
   record: VerificationRecord | null;
+  // Pages fetched for the record's findings; their quotes are matched here too.
+  recordPages?: readonly ResearchSource[];
   now: string;
 };
 
@@ -124,7 +126,7 @@ export function verifyExtraction(input: VerifyInput): VerifiedExtraction {
 
   return input.record === null || input.record.slug !== input.slug
     ? base
-    : mergeManualRecord(base, input.record, sources);
+    : mergeManualRecord(base, input.record, [...sources, ...(input.recordPages ?? [])]);
 }
 
 function quoteOnPage(quote: string, source: ResearchSource): boolean {
@@ -136,8 +138,19 @@ function quoteOnPage(quote: string, source: ResearchSource): boolean {
   );
 }
 
+// Source pages arrive as Markdown, so formatting that is invisible on the page
+// (emphasis markers, link syntax, curly quotes) is removed from both sides.
+// Words are never changed.
 function normalizeForQuote(text: string): string {
-  return text.replace(/\s+/g, " ").trim().toLowerCase();
+  return text
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*+/g, "")
+    .replace(/(^|[^\p{L}\p{N}])_+|_+(?=[^\p{L}\p{N}]|$)/gu, "$1")
+    .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 }
 
 function wordCount(text: string): number {
@@ -379,6 +392,8 @@ function mergeManualRecord(
   const gotchas = [...verified.gotchas];
   const rubric = { ...verified.rubric };
   const uncertainties = [...verified.uncertainties];
+  const answered: string[][] = [];
+  const rejected = new Set<string>();
   let applied = 0;
 
   record.entries.forEach((entry, index) => {
@@ -396,7 +411,10 @@ function mergeManualRecord(
         uncertainties.push(
           `A checked finding could not be matched to its source and was not scored: ${entry.title}.`,
         );
-      } else if (entry.gate !== undefined) {
+      } else {
+        answered.push(...(entry.answers ?? []));
+      }
+      if (claim.evidence !== "unverified" && entry.gate !== undefined) {
         const current = rubric[entry.gate];
         rubric[entry.gate] = {
           value: true,
@@ -411,10 +429,10 @@ function mergeManualRecord(
       const needle = normalizeForQuote(entry.rejectsQuote);
       let matched = false;
       claims = claims.map((claim) => {
-        if (claim.quote === undefined || !normalizeForQuote(claim.quote).includes(needle)) {
-          return claim;
-        }
+        // A claim without a quote is identified by its own text.
+        if (!normalizeForQuote(claim.quote ?? claim.text).includes(needle)) return claim;
         matched = true;
+        rejected.add(claim.id);
         return {
           id: claim.id,
           text: claim.text,
@@ -423,12 +441,11 @@ function mergeManualRecord(
           checkedAt,
         };
       });
-      uncertainties.push(
-        matched
-          ? `Checked by a person: ${entry.reason}`
-          : `A rejection did not match any claim's quote: "${entry.rejectsQuote}".`,
-      );
-      if (matched) applied += 1;
+      // A rejection that matches nothing means no claim relied on that text this run.
+      if (matched) {
+        uncertainties.push(`Checked by a person: ${entry.reason}`);
+        applied += 1;
+      }
       return;
     }
 
@@ -484,14 +501,33 @@ function mergeManualRecord(
     // A duration stays "from sources" only while a claim behind it is still supported.
     devTime: rebase(verified.devTime, claims),
     productionTime: rebase(verified.productionTime, claims),
-    rubric,
+    rubric: withoutRejected(rubric, rejected),
     claims,
     devTrack,
     productionTrack,
     gotchas,
-    uncertainties: unique(uncertainties),
+    uncertainties: unique(uncertainties).filter((question) => !isAnswered(question, answered)),
     humanVerified: applied > 0,
   };
+}
+
+// A rejected claim no longer supports any gate; a gate left without support is unknown.
+function withoutRejected(
+  rubric: VerifiedExtraction["rubric"],
+  rejected: ReadonlySet<string>,
+): VerifiedExtraction["rubric"] {
+  if (rejected.size === 0) return rubric;
+  const entries = Object.entries(rubric).map(([gate, fact]) => {
+    const claimIds = fact.claimIds.filter((id) => !rejected.has(id));
+    const lost = fact.value === true && claimIds.length === 0;
+    return [gate, { value: lost ? null : fact.value, claimIds }] as const;
+  });
+  return { ...rubric, ...Object.fromEntries(entries) };
+}
+
+function isAnswered(question: string, answered: readonly string[][]): boolean {
+  const text = question.toLowerCase();
+  return answered.some((words) => words.every((word) => text.includes(word.toLowerCase())));
 }
 
 function findingClaim(
@@ -501,12 +537,13 @@ function findingClaim(
   checkedAt: string,
 ): Claim {
   const key = urlKey(entry.sourceUrl);
-  const source = sources.find((candidate) => urlKey(candidate.url) === key);
+  const pages = sources.filter((candidate) => urlKey(candidate.url) === key);
   const base = { id, text: entry.finding, checkedAt };
-  if (source === undefined) return { ...base, evidence: "unverified" };
-  return quoteOnPage(entry.quote, source)
-    ? { ...base, evidence: "sourced", sourceId: source.id, quote: entry.quote.trim() }
-    : { ...base, evidence: "unverified", sourceId: source.id };
+  const page = pages.find((candidate) => quoteOnPage(entry.quote, candidate)) ?? pages[0];
+  if (page === undefined) return { ...base, evidence: "unverified" };
+  return quoteOnPage(entry.quote, page)
+    ? { ...base, evidence: "sourced", sourceId: page.id, quote: entry.quote.trim() }
+    : { ...base, evidence: "unverified", sourceId: page.id };
 }
 
 function rebase(duration: VerifiedDuration, claims: readonly Claim[]): VerifiedDuration {

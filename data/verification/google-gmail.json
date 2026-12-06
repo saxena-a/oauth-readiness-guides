@@ -8,7 +8,11 @@
       "finding": "Apps that request sensitive or restricted scopes must complete Google's brand verification in addition to the scope requirements.",
       "sourceUrl": "https://support.google.com/cloud/answer/13464321",
       "quote": "Apps requesting access to sensitive or restricted scopes must complete the following requirements in addition to Brand Verification Requirements",
-      "gate": "businessVerification"
+      "gate": "businessVerification",
+      "answers": [
+        ["brand", "verification"],
+        ["business", "verification"]
+      ]
     },
     {
       "title": "Restricted scopes need an annual security assessment",

@@ -75,7 +75,7 @@ const ExtractionSchema = z.object({
       "Business, publisher or domain verification is required.",
     ),
     securityAssessment: RubricFactSchema.describe(
-      "A security assessment or paid audit is required.",
+      "A separate security assessment or paid audit is required. A review process that includes a security review is productionReview, not this.",
     ),
     noSelfServe: RubricFactSchema.describe(
       "There is no self-serve path: a partner program or gated access is required.",

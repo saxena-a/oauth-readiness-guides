@@ -327,6 +327,45 @@ describe("manual record merge", () => {
   });
 });
 
+describe("quote normalization", () => {
+  const page = (text: string) => [{ ...SOURCES[0], text }] as typeof SOURCES;
+  const quoted = (quote: string) =>
+    extraction({ claims: [{ id: "m-1", text: "x", sourceId: "src-1", quote }] });
+
+  it.each([
+    [
+      "emphasis",
+      "Use a **development workspace** to _test_ the app.",
+      "Use a development workspace to test the app.",
+    ],
+    ["links", "Read the [OAuth guide](https://x.dev/oauth) first.", "Read the OAuth guide first."],
+    [
+      "curly quotes",
+      "Click \u201cCreate app\u201d and it\u2019s done.",
+      'Click "Create app" and it\'s done.',
+    ],
+  ])("matches across %s", (_name, source, quote) => {
+    const result = verify({ sources: page(source), extraction: quoted(quote) });
+    expect(result.claims[0]?.evidence).toBe("sourced");
+  });
+
+  it("keeps snake_case identifiers intact", () => {
+    const result = verify({
+      sources: page("Pass the client_id parameter."),
+      extraction: quoted("Pass the client_id parameter."),
+    });
+    expect(result.claims[0]?.evidence).toBe("sourced");
+  });
+
+  it("still fails when a word differs", () => {
+    const result = verify({
+      sources: page("Use a **development workspace** to test the app."),
+      extraction: quoted("Use a production workspace to test the app."),
+    });
+    expect(result.claims[0]?.evidence).toBe("unverified");
+  });
+});
+
 describe("verification findings and rejections", () => {
   const record = (entries: VerificationRecord["entries"]): VerificationRecord => ({
     slug: "linear",
@@ -358,6 +397,29 @@ describe("verification findings and rejections", () => {
     });
     expect(result.rubric.productionReview).toEqual({ value: true, claimIds: ["c-finding-1"] });
     expect(result.humanVerified).toBe(true);
+  });
+
+  it("removes an open question that a sourced finding answers", () => {
+    const result = verify({
+      extraction: extraction({
+        uncertainties: [
+          "Whether refresh tokens are issued.",
+          "Whether Admin scope needs a REVIEW.",
+        ],
+      }),
+      record: record([{ ...finding, answers: [["admin scope", "review"]] }]),
+    });
+    expect(result.uncertainties).toEqual(["Whether refresh tokens are issued."]);
+  });
+
+  it("keeps the question when the finding's quote does not match", () => {
+    const result = verify({
+      extraction: extraction({ uncertainties: ["Whether admin scope needs review."] }),
+      record: record([
+        { ...finding, quote: "Admin scope is never reviewed.", answers: [["admin scope"]] },
+      ]),
+    });
+    expect(result.uncertainties).toContain("Whether admin scope needs review.");
   });
 
   it("keeps a finding unverified and unscored when its quote is not on the page", () => {
@@ -399,10 +461,55 @@ describe("verification findings and rejections", () => {
     );
   });
 
-  it("reports a rejection that matches no claim instead of ignoring it", () => {
+  it("rejects a claim without a quote by its text", () => {
+    const result = verify({
+      extraction: extraction({
+        // The quote is not on the page, so verify drops it and only the text remains.
+        claims: [
+          {
+            id: "m-1",
+            text: "A paid plan needs a verified publisher.",
+            sourceId: "src-1",
+            quote: "Words that are not on the page.",
+          },
+        ],
+      }),
+      record: record([{ rejectsQuote: "needs a verified publisher", reason: "Optional path." }]),
+    });
+    expect(result.uncertainties).toContain("Checked by a person: Optional path.");
+  });
+
+  it("changes nothing when a rejection matches no claim", () => {
     const result = verify({ record: record([{ rejectsQuote: "no such words", reason: "x" }]) });
-    expect(result.uncertainties.at(-1)).toContain("did not match any claim");
-    expect(result.humanVerified).toBe(false);
+    expect(result).toEqual(verify());
+  });
+
+  it("stops a rejected claim from supporting a gate", () => {
+    const result = verify({
+      extraction: extraction({
+        rubric: {
+          productionReview: { value: true, claimIds: ["m-ttl"] },
+          businessVerification: { value: false, claimIds: [] },
+          securityAssessment: { value: false, claimIds: [] },
+          noSelfServe: { value: false, claimIds: [] },
+        },
+      }),
+      record: record([{ rejectsQuote: "valid for 24 hours", reason: "Not about review." }]),
+    });
+    expect(result.rubric.productionReview).toEqual({ value: null, claimIds: [] });
+  });
+
+  it("matches a finding against the page fetched for the record when research text differs", () => {
+    const withText = (text: string) => SOURCES.slice(0, 1).map((source) => ({ ...source, text }));
+    const result = verify({
+      sources: [
+        ...withText("Apps that request **admin** scope (see table) must be reviewed."),
+        ...SOURCES.slice(1),
+      ],
+      recordPages: withText("Apps that request admin scope must be reviewed."),
+      record: record([finding]),
+    });
+    expect(result.claims.at(-1)).toMatchObject({ evidence: "sourced", sourceId: "src-1" });
   });
 });
 

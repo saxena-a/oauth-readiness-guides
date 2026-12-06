@@ -1,0 +1,39 @@
+{
+  "slug": "github",
+  "verifiedBy": "Aryan Saxena (official-source check)",
+  "date": "2026-12-05",
+  "entries": [
+    {
+      "title": "Organizations must approve the app",
+      "finding": "New GitHub organizations restrict OAuth apps by default. Until an organization owner approves the app, it cannot reach that organization's private resources, even after a member authorizes it.",
+      "sourceUrl": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "quote": "When you create a new organization, OAuth app access restrictions are enabled by default."
+    },
+    {
+      "title": "Unapproved apps get no private organization data",
+      "finding": "An OAuth app that an organization has not approved has no API access to the organization's private resources.",
+      "sourceUrl": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "quote": "API access to private organization resources is not available for unapproved OAuth apps."
+    },
+    {
+      "title": "Expiring user tokens from January 5, 2027",
+      "finding": "OAuth apps registered on GitHub.com from January 5, 2027 support only expiring user access tokens, so the integration must handle refresh.",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "quote": "Starting January 5, 2027, newly registered GitHub Apps and OAuth apps on GitHub.com will only support expiring user access tokens."
+    },
+    {
+      "title": "Paid Marketplace plans need publisher verification",
+      "finding": "Publisher verification is needed only to offer paid plans or show a Marketplace badge; a free OAuth app does not need it.",
+      "sourceUrl": "https://docs.github.com/en/apps/github-marketplace/github-marketplace-overview/applying-for-publisher-verification-for-your-organization",
+      "quote": "To offer paid plans for your app or to include a marketplace badge in your app listing, you must complete the publisher verification process for your organization."
+    },
+    {
+      "rejectsQuote": "you must request verification for the app listing",
+      "reason": "This is the GitHub Marketplace listing process. GitHub's Marketplace overview presents listing as a way to share a finished app (\"you can share it with other users by publishing it to GitHub Marketplace\"); none of the OAuth app pages checked requires a listing."
+    },
+    {
+      "rejectsQuote": "verified publisher",
+      "reason": "Publisher verification is required only for paid Marketplace plans or a Marketplace badge, as recorded above. A free OAuth app does not need it."
+    }
+  ]
+}
